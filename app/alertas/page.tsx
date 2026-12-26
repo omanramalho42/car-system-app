@@ -1,6 +1,7 @@
 "use client"
 
-import { usePersonalVehicles, vehicleStore, isAlertOverdue, parseDueDate } from "@/lib/vehicle-store"
+import { usePersonalVehicles, vehicleStore, isAlertOverdue } from "@/lib/vehicle-store"
+import { formatDate } from "@/lib/dates"
 import { pieceLabel, type Position } from "@/components/car-inspector/parts"
 import {
   Bell,
@@ -124,7 +125,7 @@ export default function AlertasPage() {
                         </Badge>
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Calendar className="h-3 w-3" />
-                          {parseDueDate(alert.dueDate).toLocaleDateString("pt-BR")}
+                          {formatDate(alert.dueDate)}
                         </span>
                       </div>
                     </div>

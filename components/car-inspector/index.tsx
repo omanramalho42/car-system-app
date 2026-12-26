@@ -6,7 +6,8 @@ import { BellPlus, Check, Loader2, Minus, Plus, RotateCcw, ScanLine, Trash2, Wre
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { isAlertOverdue, parseDueDate, vehicleStore, type PersonalVehicle } from "@/lib/vehicle-store"
+import { isAlertOverdue, vehicleStore, type PersonalVehicle } from "@/lib/vehicle-store"
+import { formatDate } from "@/lib/dates"
 import type { CameraRequest, PieceRef } from "./car-scene"
 import { alertLevel, alertMatches, partInfo, pieceLabel, type Position } from "./parts"
 import { PieceAlertDialog } from "./piece-alert-dialog"
@@ -185,7 +186,7 @@ export function CarInspector({ vehicle, selectedPart, onSelectPart }: Props) {
                       {alert.description && <p className="text-xs text-muted-foreground">{alert.description}</p>}
                       <p className="text-xs text-muted-foreground">
                         {pieceLabel(selected.part, alert.partPosition as Position | undefined)}, até{" "}
-                        {parseDueDate(alert.dueDate).toLocaleDateString("pt-BR")}
+                        {formatDate(alert.dueDate)}
                         {isAlertOverdue(alert) && " (atrasado)"}
                       </p>
                     </div>

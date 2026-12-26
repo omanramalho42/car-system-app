@@ -9,13 +9,9 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { vehicleStore, type Alert, type PersonalVehicle } from "@/lib/vehicle-store"
+import { localToday } from "@/lib/dates"
 import type { PieceRef } from "./car-scene"
 import { partInfo, positionLabel } from "./parts"
-
-function localToday() {
-  const now = new Date()
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
 
 /** Monte com `key` diferente a cada peça, para o formulário começar limpo. */
 export function PieceAlertDialog({

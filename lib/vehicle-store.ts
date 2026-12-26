@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react"
+import { parseLocalDate } from "./dates"
 
 export interface PersonalVehicle {
   makeId: number
@@ -49,16 +50,11 @@ export interface Alert {
   severity?: "attention" | "critical"
 }
 
-/** "2026-12-26" é uma data local. `new Date()` leria como UTC e mostraria o dia anterior no Brasil. */
-export function parseDueDate(dueDate: string) {
-  return new Date(dueDate.includes("T") ? dueDate : `${dueDate}T00:00:00`)
-}
-
 /** O alerta só atrasa no dia seguinte à data limite. */
 export function isAlertOverdue(alert: Pick<Alert, "dueDate">) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  return parseDueDate(alert.dueDate) < today
+  return parseLocalDate(alert.dueDate) < today
 }
 
 export interface FuelRecord {
