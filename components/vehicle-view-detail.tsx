@@ -4,6 +4,8 @@ import { useState } from "react"
 import Link from "next/link"
 import type { PersonalVehicle, FuelRecord, Invoice, Note, Alert } from "@/lib/vehicle-store"
 import { vehicleStore, usePersonalVehicles } from "@/lib/vehicle-store"
+import { getListHref } from "@/lib/list-location"
+import { VehicleImage } from "@/components/vehicle-image"
 import { toast } from "sonner"
 import {
   ArrowLeft,
@@ -113,25 +115,6 @@ const carParts = [
   { id: "windows", label: "Vidros", icon: Wind },
 ]
 
-const brandHeroImages: Record<string, string> = {
-  toyota: "https://images.unsplash.com/photo-1559416523-140ddc3d238c?w=900&h=500&fit=crop&auto=format",
-  honda: "https://images.unsplash.com/photo-1609521263047-f8f205293f24?w=900&h=500&fit=crop&auto=format",
-  ford: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=900&h=500&fit=crop&auto=format",
-  bmw: "https://images.unsplash.com/photo-1555215695-3004980ad54e?w=900&h=500&fit=crop&auto=format",
-  "mercedes-benz": "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=900&h=500&fit=crop&auto=format",
-  chevrolet: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=900&h=500&fit=crop&auto=format",
-  audi: "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=900&h=500&fit=crop&auto=format",
-  tesla: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=900&h=500&fit=crop&auto=format",
-  porsche: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=900&h=500&fit=crop&auto=format",
-  nissan: "https://images.unsplash.com/photo-1590362891991-f776e747a588?w=900&h=500&fit=crop&auto=format",
-  volkswagen: "https://images.unsplash.com/photo-1622659979722-df9b8cf63fa6?w=900&h=500&fit=crop&auto=format",
-  default: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900&h=500&fit=crop&auto=format",
-}
-
-function getHeroImage(makeName: string) {
-  return brandHeroImages[makeName.toLowerCase()] || brandHeroImages.default
-}
-
 export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: Props) {
   const [selectedPart, setSelectedPart] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<"parts" | "fuel" | "invoices" | "notes" | "alerts">("parts")
@@ -178,7 +161,7 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
         {/* Top Bar */}
         <div className="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur-md">
           <div className="mx-auto flex items-center gap-3 px-3 py-2.5 sm:gap-4 sm:px-4 lg:max-w-[1440px] lg:px-6">
-            <Link href="/">
+            <Link href={getListHref()}>
               <Button variant="ghost" size="sm" className="gap-1.5 px-2 text-muted-foreground sm:gap-2 sm:px-3">
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">Voltar</span>
@@ -304,11 +287,12 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
               {/* Vehicle Image */}
               <div className="relative overflow-hidden rounded-xl border border-border bg-card">
                 <div className="aspect-[16/9] sm:aspect-[2/1] lg:aspect-[16/9]">
-                  <img
-                    src={getHeroImage(makeName)}
-                    alt={`${makeName} ${modelName}`}
-                    className="h-full w-full object-cover"
-                    crossOrigin="anonymous"
+                  <VehicleImage
+                    makeName={makeName}
+                    modelName={modelName}
+                    year={year}
+                    size="large"
+                    showCredit
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
                 </div>
