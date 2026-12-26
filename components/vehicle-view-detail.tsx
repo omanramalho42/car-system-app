@@ -3,7 +3,9 @@
 import { useState } from "react"
 import Link from "next/link"
 import type { PersonalVehicle, FuelRecord, Invoice, Note, Alert } from "@/lib/vehicle-store"
-import { vehicleStore, usePersonalVehicles } from "@/lib/vehicle-store"
+import { vehicleStore, usePersonalVehicles, isAlertOverdue, parseDueDate } from "@/lib/vehicle-store"
+import { CarInspector } from "@/components/car-inspector"
+import { pieceLabel, type Position } from "@/components/car-inspector/parts"
 import { toast } from "sonner"
 import {
   ArrowLeft,
@@ -94,6 +96,7 @@ const partDescriptions: Record<string, string> = {
   wheels: "As rodas suportam os pneus e transmitem forca de tracao. Verifique balanceamento, empenamento, trincas e aperto dos parafusos regularmente.",
   trunk: "O porta-malas oferece espaco para carga. Verifique a vedacao contra agua, funcionamento da trava e estado do estepe e ferramentas de emergencia.",
   windows: "Os vidros laterais e traseiro proporcionam visibilidade e protecao. Verifique o funcionamento dos vidros eletricos, vedacao e integridade do vidro.",
+  roof: "O teto protege a cabine e faz parte da estrutura do veiculo. Verifique amassados, corrosao, infiltracoes e a vedacao do teto solar, se houver.",
 }
 
 const carParts = [
@@ -111,6 +114,7 @@ const carParts = [
   { id: "wheels", label: "Rodas", icon: CircleDot },
   { id: "trunk", label: "Porta-malas", icon: Square },
   { id: "windows", label: "Vidros", icon: Wind },
+  { id: "roof", label: "Teto", icon: Car },
 ]
 
 const brandHeroImages: Record<string, string> = {
@@ -328,6 +332,12 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
                   </div>
                 </div>
               </div>
+
+              <CarInspector
+                vehicle={currentVehicle}
+                selectedPart={selectedPart}
+                onSelectPart={setSelectedPart}
+              />
 
               {/* Selected Part Detail Dialog */}
               {selectedPart && isPersonal && currentVehicle && (
@@ -1591,7 +1601,7 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
             <div className="flex flex-col gap-1.5 sm:gap-2">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">Pendentes</p>
               {pending.map((alert) => {
-                const isOverdue = new Date(alert.dueDate) < new Date()
+                const isOverdue = isAlertOverdue(alert)
                 return (
                   <div
                     key={alert.id}
@@ -1607,7 +1617,8 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium text-foreground sm:text-sm">{alert.title}</p>
                       <p className="text-[10px] text-muted-foreground sm:text-xs">
-                        {new Date(alert.dueDate).toLocaleDateString("pt-BR")}
+                        {alert.part && `${pieceLabel(alert.part, alert.partPosition as Position | undefined)} - `}
+                        {parseDueDate(alert.dueDate).toLocaleDateString("pt-BR")}
                         {isOverdue && " - Atrasado!"}
                       </p>
                     </div>
