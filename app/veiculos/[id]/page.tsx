@@ -44,6 +44,9 @@ export default function VehiclePublicPage({
       return
     }
 
+    // A busca pode terminar depois que o veiculo salvo foi carregado do navegador.
+    let cancelled = false
+
     async function fetchVehicle() {
       try {
         const makes = [
@@ -53,26 +56,31 @@ export default function VehiclePublicPage({
           "TESLA", "PORSCHE", "VOLVO", "LEXUS", "FERRARI", "LAMBORGHINI",
         ]
         for (const make of makes) {
+          if (cancelled) return
           const res = await fetch(
             `/api/vehicles/details?make=${encodeURIComponent(make)}&makeId=${makeId}&modelId=${modelId}&year=${year}`
           )
           if (res.ok) {
             const data = await res.json()
+            if (cancelled) return
             if (data && !data.error) {
               setVehicleData({ ...data, year })
               return
             }
           }
         }
-        setVehicleData(null)
+        if (!cancelled) setVehicleData(null)
       } catch {
-        setVehicleData(null)
+        if (!cancelled) setVehicleData(null)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchVehicle()
+    return () => {
+      cancelled = true
+    }
   }, [makeId, modelId, year, personalVehicle])
 
   if (loading) {
