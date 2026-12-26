@@ -1,15 +1,22 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import type { PersonalVehicle, FuelRecord, Invoice, Note, Alert } from "@/lib/vehicle-store"
-import { vehicleStore, usePersonalVehicles } from "@/lib/vehicle-store"
+import { vehicleStore, usePersonalVehicles, isAlertOverdue } from "@/lib/vehicle-store"
+import { formatDate, localToday } from "@/lib/dates"
+import { averageConsumption, formatConsumption } from "@/lib/fuel"
+import { CarInspector } from "@/components/car-inspector"
+import { pieceLabel, type Position } from "@/components/car-inspector/parts"
+import { VehicleOverview, type RecordTab } from "@/components/vehicle-overview"
+import { VehicleManual } from "@/components/vehicle-manual/vehicle-manual"
 import { toast } from "sonner"
 import {
   ArrowLeft,
   BookOpen,
+  ChevronLeft,
+  LayoutDashboard,
   Heart,
-  HeartOff,
   StickyNote,
   Bell,
   Fuel,
@@ -39,7 +46,17 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { VehicleManual } from "@/components/vehicle-manual/vehicle-manual"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import {
   Dialog,
   DialogContent,
@@ -56,7 +73,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
 
 interface VehicleData {
   makeId: number
@@ -87,6 +103,7 @@ const partDescriptions: Record<string, string> = {
   wheels: "As rodas suportam os pneus e transmitem força de tração. Verifique balanceamento, empenamento, trincas e aperto dos parafusos regularmente.",
   trunk: "O porta-malas oferece espaço para carga. Verifique a vedação contra água, funcionamento da trava e estado do estepe e ferramentas de emergência.",
   windows: "Os vidros laterais e traseiro proporcionam visibilidade e proteção. Verifique o funcionamento dos vidros elétricos, vedação e integridade do vidro.",
+  roof: "O teto protege a cabine e faz parte da estrutura do veículo. Verifique amassados, corrosão, infiltrações e a vedação do teto solar, se houver.",
 }
 
 const carParts = [
@@ -104,6 +121,7 @@ const carParts = [
   { id: "wheels", label: "Rodas", icon: CircleDot },
   { id: "trunk", label: "Porta-malas", icon: Square },
   { id: "windows", label: "Vidros", icon: Wind },
+  { id: "roof", label: "Teto", icon: Car },
 ]
 
 const brandHeroImages: Record<string, string> = {
@@ -125,15 +143,32 @@ function getHeroImage(makeName: string) {
   return brandHeroImages[makeName.toLowerCase()] || brandHeroImages.default
 }
 
-type TabId = "parts" | "manual" | "fuel" | "invoices" | "notes" | "alerts"
+type TabId = "overview" | "parts" | "manual" | RecordTab
 
-const formatCurrency = (value: number) =>
-  `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+
+const fuelLabels: Record<string, string> = {
+  gasolina: "Gasolina",
+  etanol: "Etanol",
+  diesel: "Diesel",
+  gnv: "GNV",
+  eletrico: "Elétrico",
+}
+
+const quickActions: { tab: RecordTab; label: string; icon: typeof Fuel }[] = [
+  { tab: "fuel", label: "Abastecimento", icon: Fuel },
+  { tab: "invoices", label: "Nota fiscal", icon: FileText },
+  { tab: "alerts", label: "Alerta", icon: Bell },
+  { tab: "notes", label: "Anotação", icon: StickyNote },
+]
 
 export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: Props) {
   const [selectedPart, setSelectedPart] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<TabId>("parts")
+  const [activeTab, setActiveTab] = useState<TabId>("overview")
+  // Aba cujo formulário deve abrir direto, a partir de uma ação rápida.
+  const [creatingIn, setCreatingIn] = useState<RecordTab | null>(null)
   const [manualQuery, setManualQuery] = useState("")
+  const tabListRef = useRef<HTMLDivElement>(null)
   const vehicles = usePersonalVehicles()
 
   const currentVehicle = isPersonal
@@ -164,262 +199,308 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
     }
   }
 
-  const searchManualFor = (term: string) => {
-    setManualQuery(term)
-    setActiveTab("manual")
+  const openTab = (tab: TabId) => {
+    setCreatingIn(null)
+    setActiveTab(tab)
   }
 
-  const totalFuelCost = currentVehicle?.fuelRecords?.reduce((a, r) => a + r.cost, 0) || 0
-  const totalInvoiceCost = currentVehicle?.invoices?.reduce((a, i) => a + i.cost, 0) || 0
+  const startCreating = (tab: RecordTab) => {
+    setCreatingIn(tab)
+    setActiveTab(tab)
+  }
+
+  const searchManualFor = (term: string) => {
+    setManualQuery(term)
+    openTab("manual")
+  }
+
   const pendingAlerts = currentVehicle?.alerts?.filter((a) => !a.completed).length || 0
   const part = carParts.find((p) => p.id === selectedPart)
 
-  const tabs: { id: TabId; label: string; icon: typeof Fuel; count?: number }[] = [
+  const allTabs: { id: TabId; label: string; icon: typeof Fuel; count?: number }[] = [
+    { id: "overview", label: "Visão geral", icon: LayoutDashboard },
     { id: "parts", label: "Peças", icon: Settings },
     { id: "manual", label: "Manual", icon: BookOpen },
+    { id: "alerts", label: "Alertas", icon: Bell, count: pendingAlerts },
+    { id: "fuel", label: "Combustível", icon: Fuel },
+    { id: "invoices", label: "Notas fiscais", icon: FileText },
+    { id: "notes", label: "Anotações", icon: StickyNote },
   ]
-  if (currentVehicle) {
-    tabs.push(
-      { id: "alerts", label: "Alertas", icon: Bell, count: pendingAlerts },
-      { id: "fuel", label: "Combustível", icon: Fuel },
-      { id: "invoices", label: "Notas fiscais", icon: FileText },
-      { id: "notes", label: "Anotações", icon: StickyNote }
-    )
-  }
-  // Ao remover o veiculo, as abas de registros deixam de existir.
+  // Sem o veículo salvo não há registros: só as peças e o manual para explorar.
+  const tabs = currentVehicle ? allTabs : allTabs.filter((t) => t.id === "parts" || t.id === "manual")
   const tab = tabs.some((t) => t.id === activeTab) ? activeTab : "parts"
 
-  return (
-      <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-4 lg:px-6">
-        <Button variant="ghost" size="sm" className="-ml-2 mb-3 gap-2 text-muted-foreground" asChild>
-          <Link href="/">
-            <ArrowLeft className="h-4 w-4" />
-            Voltar
-          </Link>
-        </Button>
+  // No celular, a aba aberta por uma ação rápida pode estar fora da área visível da barra.
+  useEffect(() => {
+    const list = tabListRef.current
+    const active = list?.querySelector<HTMLElement>('[data-state="active"]')
+    if (list && active) list.scrollTo({ left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2 })
+  }, [tab])
 
-        {/* Identificacao do veiculo e acao principal */}
-        <header className="overflow-hidden rounded-xl border border-border bg-card sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <div className="aspect-[2/1] sm:order-2 sm:aspect-auto sm:h-56 lg:h-64">
-            <img
-              src={getHeroImage(makeName)}
-              alt={`${makeName} ${modelName}`}
-              className="h-full w-full object-cover"
-              crossOrigin="anonymous"
-            />
-          </div>
-          <div className="flex flex-col justify-center gap-4 p-4 sm:p-6">
-            <div>
+  const panelClass = "rounded-xl border border-border bg-card p-4 sm:p-5"
+  // A `key` de cada aba muda junto, para o formulário abrir mesmo com a aba já ativa.
+  const recordTabProps = (id: RecordTab) => ({
+    startOpen: creatingIn === id,
+    onFormClose: () => setCreatingIn(null),
+  })
+
+  return (
+    <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-4 lg:px-6">
+      <Button variant="ghost" size="sm" className="-ml-2 mb-3 gap-2 text-muted-foreground" asChild>
+        <Link href={currentVehicle ? "/meus-veiculos" : "/"}>
+          <ArrowLeft className="h-4 w-4" />
+          {currentVehicle ? "Meus veículos" : "Voltar"}
+        </Link>
+      </Button>
+
+      {/* Identificação do veículo e ações principais */}
+      <header className="overflow-hidden rounded-xl border border-border bg-card sm:flex">
+        <div className="h-32 shrink-0 bg-secondary sm:h-auto sm:w-56 lg:w-72">
+          <img
+            src={currentVehicle?.photos[0] ?? getHeroImage(makeName)}
+            alt={`${makeName} ${modelName}`}
+            className="h-full w-full object-cover sm:max-h-48"
+            crossOrigin="anonymous"
+          />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-4 p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-sm text-muted-foreground">
                 {makeName} · {year}
               </p>
-              <h1 className="mt-1 break-words text-2xl font-bold text-foreground lg:text-3xl">{modelName}</h1>
+              <h1 className="mt-0.5 break-words text-2xl font-bold text-foreground lg:text-3xl">{modelName}</h1>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {!isPersonal && (
-                <Button className="gap-2" onClick={handleTogglePersonal}>
-                  <Heart className="h-4 w-4" />
-                  Adicionar aos meus veículos
+            {currentVehicle && <RemoveVehicleButton name={`${makeName} ${modelName}`} onConfirm={handleTogglePersonal} />}
+          </div>
+          {currentVehicle ? (
+            <div role="group" aria-label="Ações do veículo" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {quickActions.map(({ tab: target, label, icon: Icon }) => (
+                <Button
+                  key={target}
+                  variant="outline"
+                  className="h-11 justify-start gap-2 sm:h-10"
+                  onClick={() => startCreating(target)}
+                >
+                  <Icon className="h-4 w-4 text-primary" />
+                  {label}
+                  <Plus className="ml-auto hidden h-4 w-4 text-muted-foreground sm:block" />
                 </Button>
-              )}
-              <Button variant={isPersonal ? "default" : "outline"} className="gap-2" onClick={() => setActiveTab("manual")}>
+              ))}
+              <Button
+                variant="outline"
+                className="col-span-2 h-11 justify-start gap-2 sm:h-10"
+                onClick={() => openTab("manual")}
+              >
+                <BookOpen className="h-4 w-4 text-primary" />
+                Consultar manual
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button className="h-11 gap-2 sm:h-10" onClick={handleTogglePersonal}>
+                <Heart className="h-4 w-4" />
+                Adicionar aos meus veículos
+              </Button>
+              <Button variant="outline" className="h-11 gap-2 sm:h-10" onClick={() => openTab("manual")}>
                 <BookOpen className="h-4 w-4" />
                 Consultar manual
               </Button>
-              {isPersonal && (
-                <Button variant="outline" className="gap-2" onClick={handleTogglePersonal}>
-                  <HeartOff className="h-4 w-4" />
-                  Remover
-                </Button>
-              )}
             </div>
-          </div>
-        </header>
+          )}
+        </div>
+      </header>
 
-        <Tabs value={tab} onValueChange={(value) => setActiveTab(value as TabId)} className="mt-4 gap-4">
-          <div className="sticky top-16 z-30 -mx-3 border-b border-border bg-background px-3 sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6">
-            <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0">
-              {tabs.map(({ id, label, icon: TabIcon, count }) => (
-                <TabsTrigger
-                  key={id}
-                  value={id}
-                  className="h-12 flex-none gap-2 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-sm text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:px-4"
-                >
-                  <TabIcon className="h-4 w-4" />
-                  {label}
-                  {!!count && (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
-                      {count}
-                    </span>
-                  )}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-
-          {/* O manual usa a largura toda; as outras abas dividem espaco com os dados do veiculo. */}
-          <div className={tab === "manual" ? "" : "grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6"}>
-            <div className="min-w-0">
-              <TabsContent value="parts" className="flex flex-col gap-4">
-                {/* CarInspector slot: modelo 3D em largura total, ligado a selectedPart/setSelectedPart */}
-
-                <PartPicker vehicle={currentVehicle} selectedPart={selectedPart} onSelectPart={setSelectedPart} />
-
-                {part && currentVehicle && (
-                  <PartDetailPanel
-                    key={part.id}
-                    part={part}
-                    vehicle={currentVehicle}
-                    onSearchManual={() => searchManualFor(part.label)}
-                  />
+      <Tabs value={tab} onValueChange={(value) => openTab(value as TabId)} className="mt-4 gap-4">
+        <div className="sticky top-16 z-30 -mx-3 border-b border-border bg-background px-3 sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6">
+          <TabsList ref={tabListRef} className="h-auto w-full justify-start relative gap-1 overflow-x-auto rounded-none bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tabs.map(({ id, label, icon: TabIcon, count }) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                className="h-12 flex-none gap-2 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-sm text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:px-4"
+              >
+                <TabIcon className="h-4 w-4" />
+                {label}
+                {!!count && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
+                    {count}
+                  </span>
                 )}
-                {part && !currentVehicle && (
-                  <div className="rounded-xl border border-border bg-card p-4">
-                    <h2 className="font-bold text-foreground">{part.label}</h2>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{partDescriptions[part.id]}</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <Button variant="outline" className="gap-2" onClick={() => searchManualFor(part.label)}>
-                        <BookOpen className="h-4 w-4" />
-                        Ver no manual
-                      </Button>
-                      <Button className="gap-2" onClick={handleTogglePersonal}>
-                        <Heart className="h-4 w-4" />
-                        Adicionar para registrar fotos e notas
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </TabsContent>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
-              <TabsContent value="manual" className="rounded-xl border border-border bg-card p-3 sm:p-5">
-                <VehicleManual vehicle={vehicleData} query={manualQuery} onQueryChange={setManualQuery} />
-              </TabsContent>
-
-              {currentVehicle && (
-                <>
-                  <TabsContent value="fuel" className="rounded-xl border border-border bg-card p-3 sm:p-5">
-                    <FuelTab vehicle={currentVehicle} />
-                  </TabsContent>
-                  <TabsContent value="invoices" className="rounded-xl border border-border bg-card p-3 sm:p-5">
-                    <InvoicesTab vehicle={currentVehicle} />
-                  </TabsContent>
-                  <TabsContent value="notes" className="rounded-xl border border-border bg-card p-3 sm:p-5">
-                    <NotesTab vehicle={currentVehicle} />
-                  </TabsContent>
-                  <TabsContent value="alerts" className="rounded-xl border border-border bg-card p-3 sm:p-5">
-                    <AlertsTab vehicle={currentVehicle} />
-                  </TabsContent>
-                </>
-              )}
-            </div>
-
-            {tab !== "manual" && (
-              <aside className="flex flex-col gap-4 sm:grid sm:grid-cols-2 sm:items-start lg:flex lg:items-stretch">
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <h2 className="mb-3 text-sm font-bold text-foreground">Informações gerais</h2>
-                  <div className="flex flex-col gap-3">
-                    <InfoRow label="Fabricante" value={makeName} />
-                    <InfoRow label="Modelo" value={modelName} />
-                    <InfoRow label="Ano" value={String(year)} />
-                    {currentVehicle && (
-                      <>
-                        <InfoRow label="Adicionado em" value={new Date(currentVehicle.addedAt).toLocaleDateString("pt-BR")} />
-                        <Separator />
-                        <InfoRow label="Gasto com combustível" value={formatCurrency(totalFuelCost)} />
-                        <InfoRow label="Gasto em notas fiscais" value={formatCurrency(totalInvoiceCost)} />
-                        <InfoRow label="Modificações" value={String(currentVehicle.modifications.length)} />
-                      </>
-                    )}
-                  </div>
+        {currentVehicle && (
+          <TabsContent value="overview" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <VehicleOverview vehicle={currentVehicle} onOpenTab={openTab} onCreate={startCreating} />
+            <aside className="flex flex-col gap-4">
+              <VehiclePhotos vehicle={currentVehicle} />
+              <div className="rounded-xl border border-border bg-card p-4">
+                <h2 className="mb-3 font-bold text-foreground">Dados do veículo</h2>
+                <div className="flex flex-col gap-3">
+                  <InfoRow label="Fabricante" value={makeName} />
+                  <InfoRow label="Modelo" value={modelName} />
+                  <InfoRow label="Ano" value={String(year)} />
+                  <InfoRow label="Adicionado em" value={formatDate(currentVehicle.addedAt)} />
+                  <InfoRow label="Modificações" value={String(currentVehicle.modifications.length)} />
                 </div>
+              </div>
+            </aside>
+          </TabsContent>
+        )}
 
-                {currentVehicle && (
-                  <div className="rounded-xl border border-border bg-card p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-foreground">Fotos ({currentVehicle.photos.length})</h2>
-                      <AddPhotoDialog vehicle={currentVehicle} />
-                    </div>
-                    {currentVehicle.photos.length > 0 ? (
-                      <div className="grid grid-cols-3 gap-2">
-                        {currentVehicle.photos.slice(0, 6).map((photo, i) => (
-                          <div key={i} className="group relative aspect-square overflow-hidden rounded-lg">
-                            <img
-                              src={photo}
-                              alt={`Foto ${i + 1}`}
-                              className="h-full w-full object-cover"
-                              crossOrigin="anonymous"
-                            />
-                            <button
-                              aria-label={`Remover foto ${i + 1}`}
-                              onClick={() => {
-                                vehicleStore.removePhoto(makeId, modelId, year, photo)
-                                toast.success("Foto removida")
-                              }}
-                              className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">Nenhuma foto ainda.</p>
-                    )}
-                    {currentVehicle.photos.length > 6 && (
-                      <p className="mt-2 text-center text-xs text-muted-foreground">
-                        +{currentVehicle.photos.length - 6} fotos adicionais
-                      </p>
-                    )}
-                  </div>
-                )}
-              </aside>
-            )}
-          </div>
-        </Tabs>
-      </div>
+        {/* O modelo fica ao lado da peça, para ver os detalhes sem rolar a página. */}
+        <TabsContent value="parts" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <CarInspector vehicle={currentVehicle} selectedPart={selectedPart} onSelectPart={setSelectedPart} />
+          {!part ? (
+            <PartPicker vehicle={currentVehicle} onSelectPart={setSelectedPart} />
+          ) : (
+            <div className="flex min-w-0 flex-col gap-2">
+              <Button variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => setSelectedPart(null)}>
+                <ChevronLeft className="h-4 w-4" />
+                Todas as peças
+              </Button>
+              {currentVehicle ? (
+                <PartDetailPanel
+                  key={part.id}
+                  part={part}
+                  vehicle={currentVehicle}
+                  onSearchManual={() => searchManualFor(part.label)}
+                />
+              ) : (
+                <div className="rounded-xl border border-border bg-card p-4">
+                  <h2 className="font-bold text-foreground">{part.label}</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{partDescriptions[part.id]}</p>
+                  <Button variant="outline" className="mt-4 gap-2" onClick={() => searchManualFor(part.label)}>
+                    <BookOpen className="h-4 w-4" />
+                    Ver no manual
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="manual" className={panelClass}>
+          <VehicleManual vehicle={vehicleData} query={manualQuery} onQueryChange={setManualQuery} />
+        </TabsContent>
+
+        {currentVehicle && (
+          <>
+            <TabsContent value="alerts" className={panelClass}>
+              <AlertsTab key={String(creatingIn === "alerts")} vehicle={currentVehicle} {...recordTabProps("alerts")} />
+            </TabsContent>
+            <TabsContent value="fuel" className={panelClass}>
+              <FuelTab key={String(creatingIn === "fuel")} vehicle={currentVehicle} {...recordTabProps("fuel")} />
+            </TabsContent>
+            <TabsContent value="invoices" className={panelClass}>
+              <InvoicesTab key={String(creatingIn === "invoices")} vehicle={currentVehicle} {...recordTabProps("invoices")} />
+            </TabsContent>
+            <TabsContent value="notes" className={panelClass}>
+              <NotesTab key={String(creatingIn === "notes")} vehicle={currentVehicle} {...recordTabProps("notes")} />
+            </TabsContent>
+          </>
+        )}
+      </Tabs>
+    </div>
   )
 }
 
 /* ========== Helper Components ========== */
 
-function PartPicker({
-  vehicle,
-  selectedPart,
-  onSelectPart,
-}: {
-  vehicle: PersonalVehicle | null
-  selectedPart: string | null
-  onSelectPart: (id: string | null) => void
-}) {
+function RemoveVehicleButton({ name, onConfirm }: { name: string; onConfirm: () => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" role="group" aria-label="Peças do veículo">
-      {carParts.map((part) => {
-        const Icon = part.icon
-        const isSelected = selectedPart === part.id
-        const records =
-          (vehicle?.partPhotos?.[part.id]?.length || 0) + (vehicle?.notes?.filter((n) => n.part === part.id).length || 0)
-        return (
-          <button
-            key={part.id}
-            type="button"
-            aria-pressed={isSelected}
-            onClick={() => onSelectPart(isSelected ? null : part.id)}
-            className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 text-left text-sm font-medium transition-colors ${
-              isSelected
-                ? "border-primary bg-primary/10 text-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
-            }`}
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground hover:text-destructive">
+          <Trash2 className="h-4 w-4" />
+          Remover
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="bg-card">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remover {name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Os alertas, abastecimentos, notas fiscais, fotos, anotações e o manual guardado deste veículo serão apagados. Não dá para desfazer.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={onConfirm}
           >
-            <Icon className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : ""}`} />
-            <span className="min-w-0 flex-1 truncate">{part.label}</span>
-            {records > 0 && (
-              <span className="text-xs text-primary" aria-label={`${records} registros`}>
-                {records}
-              </span>
-            )}
-          </button>
-        )
-      })}
+            Remover veículo
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+function VehiclePhotos({ vehicle }: { vehicle: PersonalVehicle }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-bold text-foreground">Fotos{vehicle.photos.length > 0 && ` (${vehicle.photos.length})`}</h2>
+        <AddPhotoDialog vehicle={vehicle} />
+      </div>
+      {vehicle.photos.length === 0 ? (
+        <p className="text-sm text-muted-foreground">A primeira foto que você adicionar vira a capa do veículo.</p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2">
+          {vehicle.photos.map((photo, i) => (
+            <div key={photo} className="group relative aspect-square overflow-hidden rounded-lg bg-secondary">
+              <img src={photo} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" crossOrigin="anonymous" />
+              <button
+                aria-label={`Remover foto ${i + 1}`}
+                onClick={() => {
+                  vehicleStore.removePhoto(vehicle.makeId, vehicle.modelId, vehicle.year, photo)
+                  toast.success("Foto removida")
+                }}
+                className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-destructive text-destructive-foreground transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PartPicker({ vehicle, onSelectPart }: { vehicle: PersonalVehicle | null; onSelectPart: (id: string) => void }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <h2 className="mb-3 font-bold text-foreground">Todas as peças</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {carParts.map((part) => {
+          const Icon = part.icon
+          const records =
+            (vehicle?.partPhotos?.[part.id]?.length || 0) + (vehicle?.notes?.filter((n) => n.part === part.id).length || 0)
+          const hasAlert = vehicle?.alerts.some((a) => !a.completed && a.part === part.id)
+          return (
+            <button
+              key={part.id}
+              type="button"
+              onClick={() => onSelectPart(part.id)}
+              className="flex min-h-11 items-center gap-2 rounded-lg bg-secondary px-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-primary/15"
+            >
+              <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate">{part.label}</span>
+              {records > 0 && (
+                <span className="text-xs text-muted-foreground" aria-label={`${records} registros`}>
+                  {records}
+                </span>
+              )}
+              {hasAlert && <span role="img" aria-label="Alerta pendente" className="h-2 w-2 shrink-0 rounded-full bg-accent" />}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -439,7 +520,7 @@ function AddPhotoDialog({ vehicle }: { vehicle: PersonalVehicle }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-6 gap-1 px-2 text-[10px] sm:h-7 sm:text-xs">
+        <Button variant="ghost" size="sm" className="h-6 gap-1 px-2 text-xs sm:h-7 ">
           <Plus className="h-3 w-3" /> Adicionar
         </Button>
       </DialogTrigger>
@@ -522,10 +603,10 @@ function PartDetailPanel({
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-bold text-foreground sm:text-base">{part.label}</h3>
-          <p className="text-xs text-muted-foreground">{photos.length} fotos - {notes.length} anotações</p>
+          <p className="text-xs text-muted-foreground">{photos.length} {photos.length === 1 ? "foto" : "fotos"} e {notes.length} {notes.length === 1 ? "anotação" : "anotações"}</p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={onSearchManual}>
+        <div className="grid w-full grid-cols-3 gap-2">
+          <Button variant="outline" size="sm" className="col-span-3 gap-1.5" onClick={onSearchManual}>
             <BookOpen className="h-3.5 w-3.5" />
             Ver no manual
           </Button>
@@ -541,7 +622,7 @@ function PartDetailPanel({
               <DialogHeader>
                 <DialogTitle className="text-foreground">Anexar Arquivo - {part.label}</DialogTitle>
                 <DialogDescription className="text-muted-foreground">
-                  Adicione uma referencia de arquivo para esta peca (manual, catalogo, ficha tecnica).
+                  Adicione uma referência de arquivo para esta peça (manual, catálogo, ficha técnica).
                 </DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-4">
@@ -690,7 +771,7 @@ function PartDetailPanel({
         {description && (
           <div className="mb-4 rounded-lg bg-primary/5 p-3">
             <div className="flex items-start gap-2">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
             </div>
           </div>
@@ -702,7 +783,7 @@ function PartDetailPanel({
             <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Fotos desta peça
             </h4>
-            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-5">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               {photos.map((photo, i) => (
                 <div key={i} className="group relative aspect-square overflow-hidden rounded-lg">
                   <img src={photo} alt={`${part.label} ${i + 1}`} className="h-full w-full object-cover" crossOrigin="anonymous" />
@@ -794,7 +875,7 @@ function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehi
         <StickyNote className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground sm:h-3.5 sm:w-3.5" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-foreground sm:text-sm">{note.title}</p>
+        <p className="text-sm font-medium text-foreground ">{note.title}</p>
         {note.content && (
           isAttach ? (
             <a href={note.content} target="_blank" rel="noopener noreferrer" className="mt-0.5 block truncate text-xs text-primary underline">
@@ -805,21 +886,21 @@ function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehi
           )
         )}
         <p className="mt-1 text-xs text-muted-foreground">
-          {new Date(note.createdAt).toLocaleDateString("pt-BR")}
+          {formatDate(note.createdAt)}
         </p>
       </div>
       <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-        <button aria-label="Editar" onClick={() => setEditing(true)} className="p-1.5 text-muted-foreground hover:text-primary">
-          <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+        <button aria-label="Editar" onClick={() => setEditing(true)} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-primary">
+          <Pencil className="h-4 w-4" />
         </button>
         <button
           onClick={() => {
             vehicleStore.removeNote(vehicle.makeId, vehicle.modelId, vehicle.year, note.id)
             toast.success("Removido")
           }}
-          aria-label="Remover" className="p-1.5 text-muted-foreground hover:text-destructive"
+          aria-label="Remover" className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-destructive"
         >
-          <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+          <Trash2 className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -828,8 +909,15 @@ function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehi
 
 /* ========== Tab Panels ========== */
 
-function FuelTab({ vehicle }: { vehicle: PersonalVehicle }) {
-  const [open, setOpen] = useState(false)
+interface RecordTabProps {
+  vehicle: PersonalVehicle
+  /** Abre já com o formulário de novo registro. */
+  startOpen: boolean
+  onFormClose: () => void
+}
+
+function FuelTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
+  const [open, setOpen] = useState(startOpen)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [liters, setLiters] = useState("")
   const [cost, setCost] = useState("")
@@ -851,7 +939,7 @@ function FuelTab({ vehicle }: { vehicle: PersonalVehicle }) {
   const handleAdd = () => {
     if (!liters || !cost || !odometer) return
     vehicleStore.addFuelRecord(vehicle.makeId, vehicle.modelId, vehicle.year, {
-      date: date || new Date().toISOString().split("T")[0],
+      date: date || localToday(),
       liters: parseFloat(liters),
       cost: parseFloat(cost),
       odometer: parseFloat(odometer),
@@ -861,12 +949,13 @@ function FuelTab({ vehicle }: { vehicle: PersonalVehicle }) {
     toast.success("Abastecimento registrado!")
     resetForm()
     setOpen(false)
+    onFormClose()
   }
 
   const handleEdit = () => {
     if (!editingId || !liters || !cost || !odometer) return
     vehicleStore.editFuelRecord(vehicle.makeId, vehicle.modelId, vehicle.year, editingId, {
-      date: date || new Date().toISOString().split("T")[0],
+      date: date || localToday(),
       liters: parseFloat(liters),
       cost: parseFloat(cost),
       odometer: parseFloat(odometer),
@@ -876,6 +965,7 @@ function FuelTab({ vehicle }: { vehicle: PersonalVehicle }) {
     toast.success("Registro atualizado!")
     resetForm()
     setOpen(false)
+    onFormClose()
   }
 
   const startEdit = (record: FuelRecord) => {
@@ -892,26 +982,20 @@ function FuelTab({ vehicle }: { vehicle: PersonalVehicle }) {
   const records = vehicle.fuelRecords || []
   const totalLiters = records.reduce((a, r) => a + r.liters, 0)
   const totalCost = records.reduce((a, r) => a + r.cost, 0)
-  const avgConsumption =
-    records.length >= 2
-      ? ((records[records.length - 1]?.odometer - records[0]?.odometer) / totalLiters).toFixed(1)
-      : "--"
-
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-foreground sm:text-sm">Controle de Combustível</p>
+          <p className="text-base font-bold text-foreground">Controle de Combustível</p>
           {records.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              Media: {avgConsumption} km/L - Total: {totalLiters.toFixed(1)}L - R${" "}
-              {totalCost.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              Média: {formatConsumption(averageConsumption(records))} · {totalLiters.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} L · {formatCurrency(totalCost)}
             </p>
           )}
         </div>
-        <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm() }}>
+        <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { resetForm(); onFormClose() } }}>
           <DialogTrigger asChild>
-            <Button size="sm" className="h-7 gap-1.5 text-xs sm:h-8 sm:text-sm">
+            <Button size="sm" className="gap-1.5">
               <Plus className="h-3.5 w-3.5" /> Registrar
             </Button>
           </DialogTrigger>
@@ -965,7 +1049,7 @@ function FuelTab({ vehicle }: { vehicle: PersonalVehicle }) {
                     <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-input text-foreground" />
                   </div>
                 </div>
-                <Button onClick={editingId ? handleEdit : handleAdd} className="w-full">
+                <Button disabled={!liters || !cost || !odometer} onClick={editingId ? handleEdit : handleAdd} className="w-full">
                   {editingId ? "Salvar Alterações" : "Registrar Abastecimento"}
                 </Button>
               </div>
@@ -976,36 +1060,36 @@ function FuelTab({ vehicle }: { vehicle: PersonalVehicle }) {
       {records.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-8 sm:py-12">
           <Fuel className="h-8 w-8 text-muted-foreground sm:h-10 sm:w-10" />
-          <p className="text-xs text-muted-foreground sm:text-sm">Nenhum abastecimento registrado</p>
+          <p className="text-sm text-muted-foreground ">Nenhum abastecimento registrado</p>
         </div>
       ) : (
         <div className="flex flex-col gap-1.5 sm:gap-2">
           {records.slice().reverse().map((record) => (
             <div key={record.id} className="group flex items-center gap-2 rounded-lg bg-secondary p-2.5 sm:gap-3 sm:p-3">
-              <Fuel className="h-3.5 w-3.5 shrink-0 text-primary sm:h-4 sm:w-4" />
+              <Fuel className="h-4 w-4 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-foreground sm:text-sm">
-                  {record.liters.toFixed(1)}L - R$ {record.cost.toFixed(2)}
+                <p className="text-sm font-medium text-foreground ">
+                  {record.liters.toLocaleString("pt-BR")} L · {formatCurrency(record.cost)}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {record.fuelType} - {record.odometer} km{record.station ? ` - ${record.station}` : ""}
+                  {fuelLabels[record.fuelType] ?? record.fuelType} · {record.odometer.toLocaleString("pt-BR")} km{record.station ? ` · ${record.station}` : ""}
                 </p>
               </div>
               <span className="shrink-0 text-xs text-muted-foreground">
-                {new Date(record.date).toLocaleDateString("pt-BR")}
+                {formatDate(record.date)}
               </span>
               <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-                <button aria-label="Editar" onClick={() => startEdit(record)} className="p-1.5 text-muted-foreground hover:text-primary">
-                  <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                <button aria-label="Editar" onClick={() => startEdit(record)} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-primary">
+                  <Pencil className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => {
                     vehicleStore.removeFuelRecord(vehicle.makeId, vehicle.modelId, vehicle.year, record.id)
                     toast.success("Registro removido")
                   }}
-                  aria-label="Remover" className="p-1.5 text-muted-foreground hover:text-destructive"
+                  aria-label="Remover" className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-destructive"
                 >
-                  <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -1016,8 +1100,8 @@ function FuelTab({ vehicle }: { vehicle: PersonalVehicle }) {
   )
 }
 
-function InvoicesTab({ vehicle }: { vehicle: PersonalVehicle }) {
-  const [open, setOpen] = useState(false)
+function InvoicesTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
+  const [open, setOpen] = useState(startOpen)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -1051,13 +1135,14 @@ function InvoicesTab({ vehicle }: { vehicle: PersonalVehicle }) {
       title: title.trim(),
       description: description.trim(),
       cost: parseFloat(cost),
-      date: date || new Date().toISOString().split("T")[0],
+      date: date || localToday(),
       category: category as Invoice["category"],
       vendor: vendor.trim() || undefined,
     })
     toast.success("Nota fiscal adicionada!")
     resetForm()
     setOpen(false)
+    onFormClose()
   }
 
   const handleEdit = () => {
@@ -1066,13 +1151,14 @@ function InvoicesTab({ vehicle }: { vehicle: PersonalVehicle }) {
       title: title.trim(),
       description: description.trim(),
       cost: parseFloat(cost),
-      date: date || new Date().toISOString().split("T")[0],
+      date: date || localToday(),
       category: category as Invoice["category"],
       vendor: vendor.trim() || undefined,
     })
     toast.success("Nota atualizada!")
     resetForm()
     setOpen(false)
+    onFormClose()
   }
 
   const startEdit = (invoice: Invoice) => {
@@ -1092,16 +1178,16 @@ function InvoicesTab({ vehicle }: { vehicle: PersonalVehicle }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-foreground sm:text-sm">Notas Fiscais</p>
+          <p className="text-base font-bold text-foreground">Notas Fiscais</p>
           {invoices.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              Total: R$ {invoices.reduce((a, i) => a + i.cost, 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              Total: {formatCurrency(invoices.reduce((a, i) => a + i.cost, 0))}
             </p>
           )}
         </div>
-        <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm() }}>
+        <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { resetForm(); onFormClose() } }}>
           <DialogTrigger asChild>
-            <Button size="sm" className="h-7 gap-1.5 text-xs sm:h-8 sm:text-sm">
+            <Button size="sm" className="gap-1.5">
               <Plus className="h-3.5 w-3.5" /> Adicionar
             </Button>
           </DialogTrigger>
@@ -1151,7 +1237,7 @@ function InvoicesTab({ vehicle }: { vehicle: PersonalVehicle }) {
                     <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-input text-foreground" />
                   </div>
                 </div>
-                <Button onClick={editingId ? handleEdit : handleAdd} className="w-full">
+                <Button disabled={!title.trim() || !cost} onClick={editingId ? handleEdit : handleAdd} className="w-full">
                   {editingId ? "Salvar Alterações" : "Adicionar Nota Fiscal"}
                 </Button>
               </div>
@@ -1162,37 +1248,37 @@ function InvoicesTab({ vehicle }: { vehicle: PersonalVehicle }) {
       {invoices.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-8 sm:py-12">
           <FileText className="h-8 w-8 text-muted-foreground sm:h-10 sm:w-10" />
-          <p className="text-xs text-muted-foreground sm:text-sm">Nenhuma nota fiscal cadastrada</p>
+          <p className="text-sm text-muted-foreground ">Nenhuma nota fiscal cadastrada</p>
         </div>
       ) : (
         <div className="flex flex-col gap-1.5 sm:gap-2">
           {invoices.slice().reverse().map((invoice) => (
             <div key={invoice.id} className="group flex items-center gap-2 rounded-lg bg-secondary p-2.5 sm:gap-3 sm:p-3">
-              <FileText className="h-3.5 w-3.5 shrink-0 text-accent sm:h-4 sm:w-4" />
+              <FileText className="h-4 w-4 shrink-0 text-accent" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-foreground sm:text-sm">{invoice.title}</p>
+                <p className="truncate text-sm font-medium text-foreground ">{invoice.title}</p>
                 <p className="truncate text-xs text-muted-foreground">
                   {categoryLabels[invoice.category]}{invoice.vendor ? ` - ${invoice.vendor}` : ""}
                 </p>
               </div>
-              <span className="shrink-0 text-xs font-bold text-foreground sm:text-sm">
-                R$ {invoice.cost.toFixed(2)}
+              <span className="shrink-0 text-base font-bold text-foreground">
+                {formatCurrency(invoice.cost)}
               </span>
-              <span className="hidden shrink-0 text-[10px] text-muted-foreground sm:inline sm:text-xs">
-                {new Date(invoice.date).toLocaleDateString("pt-BR")}
+              <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline ">
+                {formatDate(invoice.date)}
               </span>
               <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-                <button aria-label="Editar" onClick={() => startEdit(invoice)} className="p-1.5 text-muted-foreground hover:text-primary">
-                  <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                <button aria-label="Editar" onClick={() => startEdit(invoice)} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-primary">
+                  <Pencil className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => {
                     vehicleStore.removeInvoice(vehicle.makeId, vehicle.modelId, vehicle.year, invoice.id)
                     toast.success("Nota removida")
                   }}
-                  aria-label="Remover" className="p-1.5 text-muted-foreground hover:text-destructive"
+                  aria-label="Remover" className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-destructive"
                 >
-                  <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -1203,8 +1289,8 @@ function InvoicesTab({ vehicle }: { vehicle: PersonalVehicle }) {
   )
 }
 
-function NotesTab({ vehicle }: { vehicle: PersonalVehicle }) {
-  const [open, setOpen] = useState(false)
+function NotesTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
+  const [open, setOpen] = useState(startOpen)
   const [title, setTitle] = useState("")
   const [content, setContent] = useState("")
 
@@ -1213,10 +1299,10 @@ function NotesTab({ vehicle }: { vehicle: PersonalVehicle }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-bold text-foreground sm:text-sm">Anotações Gerais</p>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <p className="text-base font-bold text-foreground">Anotações Gerais</p>
+        <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) onFormClose() }}>
           <DialogTrigger asChild>
-            <Button size="sm" className="h-7 gap-1.5 text-xs sm:h-8 sm:text-sm">
+            <Button size="sm" className="gap-1.5">
               <Plus className="h-3.5 w-3.5" /> Nova
             </Button>
           </DialogTrigger>
@@ -1235,6 +1321,7 @@ function NotesTab({ vehicle }: { vehicle: PersonalVehicle }) {
                 <Textarea placeholder="Detalhes..." value={content} onChange={(e) => setContent(e.target.value)} className="min-h-[100px] bg-input text-foreground" />
               </div>
               <Button
+                disabled={!title.trim()}
                 className="w-full"
                 onClick={() => {
                   if (!title.trim()) return
@@ -1246,6 +1333,7 @@ function NotesTab({ vehicle }: { vehicle: PersonalVehicle }) {
                   setTitle("")
                   setContent("")
                   setOpen(false)
+                  onFormClose()
                 }}
               >
                 Adicionar
@@ -1257,7 +1345,7 @@ function NotesTab({ vehicle }: { vehicle: PersonalVehicle }) {
       {generalNotes.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-8 sm:py-12">
           <StickyNote className="h-8 w-8 text-muted-foreground sm:h-10 sm:w-10" />
-          <p className="text-xs text-muted-foreground sm:text-sm">Nenhuma anotação geral</p>
+          <p className="text-sm text-muted-foreground ">Nenhuma anotação geral</p>
         </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
@@ -1306,33 +1394,33 @@ function EditableGeneralNote({ note, vehicle }: { note: Note; vehicle: PersonalV
   return (
     <div className="group rounded-lg border border-border bg-secondary p-3 sm:p-4">
       <div className="flex items-start justify-between">
-        <h4 className="text-xs font-bold text-foreground sm:text-sm">{note.title}</h4>
+        <h4 className="text-base font-bold text-foreground">{note.title}</h4>
         <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-          <button aria-label="Editar" onClick={() => setEditing(true)} className="p-1.5 text-muted-foreground hover:text-primary">
-            <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+          <button aria-label="Editar" onClick={() => setEditing(true)} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-primary">
+            <Pencil className="h-4 w-4" />
           </button>
           <button
             onClick={() => {
               vehicleStore.removeNote(vehicle.makeId, vehicle.modelId, vehicle.year, note.id)
               toast.success("Removida")
             }}
-            aria-label="Remover" className="p-1.5 text-muted-foreground hover:text-destructive"
+            aria-label="Remover" className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-destructive"
           >
-            <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </div>
       {note.content && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{note.content}</p>}
       <p className="mt-2 text-xs text-muted-foreground">
         <Clock className="mr-0.5 inline h-2.5 w-2.5" />
-        {new Date(note.createdAt).toLocaleDateString("pt-BR")}
+        {formatDate(note.createdAt)}
       </p>
     </div>
   )
 }
 
-function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
-  const [open, setOpen] = useState(false)
+function AlertsTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
+  const [open, setOpen] = useState(startOpen)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -1362,6 +1450,7 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
     toast.success("Alerta criado!")
     resetForm()
     setOpen(false)
+    onFormClose()
   }
 
   const handleEdit = () => {
@@ -1375,6 +1464,7 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
     toast.success("Alerta atualizado!")
     resetForm()
     setOpen(false)
+    onFormClose()
   }
 
   const startEdit = (alert: Alert) => {
@@ -1390,12 +1480,12 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-foreground sm:text-sm">Alertas e Lembretes</p>
-          <p className="text-[10px] text-muted-foreground sm:text-xs">{pending.length} pendente{pending.length !== 1 ? "s" : ""}</p>
+          <p className="text-base font-bold text-foreground">Alertas e Lembretes</p>
+          <p className="text-xs text-muted-foreground ">{pending.length} pendente{pending.length !== 1 ? "s" : ""}</p>
         </div>
-        <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm() }}>
+        <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { resetForm(); onFormClose() } }}>
           <DialogTrigger asChild>
-            <Button size="sm" className="h-7 gap-1.5 text-xs sm:h-8 sm:text-sm">
+            <Button size="sm" className="gap-1.5">
               <Plus className="h-3.5 w-3.5" /> Novo
             </Button>
           </DialogTrigger>
@@ -1435,7 +1525,7 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
                   </Select>
                 </div>
               </div>
-              <Button className="w-full" onClick={editingId ? handleEdit : handleAdd}>
+              <Button disabled={!title.trim() || !dueDate} className="w-full" onClick={editingId ? handleEdit : handleAdd}>
                 {editingId ? "Salvar Alterações" : "Criar Alerta"}
               </Button>
             </div>
@@ -1445,15 +1535,15 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
       {alerts.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-8 sm:py-12">
           <Bell className="h-8 w-8 text-muted-foreground sm:h-10 sm:w-10" />
-          <p className="text-xs text-muted-foreground sm:text-sm">Nenhum alerta cadastrado</p>
+          <p className="text-sm text-muted-foreground ">Nenhum alerta cadastrado</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
           {pending.length > 0 && (
             <div className="flex flex-col gap-1.5 sm:gap-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">Pendentes</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ">Pendentes</p>
               {pending.map((alert) => {
-                const isOverdue = new Date(alert.dueDate) < new Date()
+                const isOverdue = isAlertOverdue(alert)
                 return (
                   <div
                     key={alert.id}
@@ -1462,37 +1552,37 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
                     }`}
                   >
                     {isOverdue ? (
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive sm:h-4 sm:w-4" />
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
                     ) : (
-                      <Bell className="h-3.5 w-3.5 shrink-0 text-primary sm:h-4 sm:w-4" />
+                      <Bell className="h-4 w-4 shrink-0 text-primary" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-foreground sm:text-sm">{alert.title}</p>
-                      <p className="text-[10px] text-muted-foreground sm:text-xs">
-                        {new Date(alert.dueDate).toLocaleDateString("pt-BR")}
-                        {isOverdue && " - Atrasado!"}
+                      <p className="truncate text-sm font-medium text-foreground ">{alert.title}</p>
+                      <p className="text-xs text-muted-foreground ">
+                        {alert.part && `${pieceLabel(alert.part, alert.partPosition as Position | undefined)} · `}
+                        {isOverdue ? "Atrasado desde" : "Vence em"} {formatDate(alert.dueDate)}
                       </p>
                     </div>
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-6 shrink-0 text-[10px] sm:h-7 sm:text-xs"
+                      className="h-6 shrink-0 text-xs sm:h-7 "
                       onClick={() => vehicleStore.toggleAlert(vehicle.makeId, vehicle.modelId, vehicle.year, alert.id)}
                     >
                       Concluir
                     </Button>
                     <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-                      <button aria-label="Editar" onClick={() => startEdit(alert)} className="p-1.5 text-muted-foreground hover:text-primary">
-                        <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                      <button aria-label="Editar" onClick={() => startEdit(alert)} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-primary">
+                        <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => {
                           vehicleStore.removeAlert(vehicle.makeId, vehicle.modelId, vehicle.year, alert.id)
                           toast.success("Alerta removido")
                         }}
-                        aria-label="Remover" className="p-1.5 text-muted-foreground hover:text-destructive"
+                        aria-label="Remover" className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-destructive"
                       >
-                        <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
@@ -1502,20 +1592,20 @@ function AlertsTab({ vehicle }: { vehicle: PersonalVehicle }) {
           )}
           {completed.length > 0 && (
             <div className="flex flex-col gap-1.5 sm:gap-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">Concluídos</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ">Concluídos</p>
               {completed.map((alert) => (
                 <div key={alert.id} className="group flex items-center gap-2 rounded-lg bg-secondary/50 p-2.5 opacity-60 sm:gap-3 sm:p-3">
-                  <Check className="h-3.5 w-3.5 shrink-0 text-chart-3 sm:h-4 sm:w-4" />
+                  <Check className="h-4 w-4 shrink-0 text-chart-3" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs text-muted-foreground line-through sm:text-sm">{alert.title}</p>
+                    <p className="truncate text-sm text-muted-foreground line-through ">{alert.title}</p>
                   </div>
                   <button
                     onClick={() => {
                       vehicleStore.removeAlert(vehicle.makeId, vehicle.modelId, vehicle.year, alert.id)
                     }}
-                    aria-label="Remover" className="p-1.5 text-muted-foreground hover:text-destructive"
+                    aria-label="Remover" className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-destructive"
                   >
-                    <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               ))}

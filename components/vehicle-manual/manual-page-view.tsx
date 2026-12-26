@@ -68,12 +68,17 @@ export function ManualPageView({ doc, page, zoom, concepts }: Props) {
       const found: Mark[] = []
       if (concepts.length > 0) {
         const content = await pdfPage.getTextContent()
+        const ruler = document.createElement("canvas").getContext("2d")!
         for (const item of content.items) {
           if (!("str" in item) || !item.str.trim()) continue
+          ruler.font = `100px ${content.styles[item.fontName]?.fontFamily ?? "sans-serif"}`
           const height = Math.hypot(item.transform[2], item.transform[3])
           for (const [start, end] of findHits(fold(item.str), concepts, false) ?? []) {
-            const x = item.transform[4] + (item.width * start) / item.str.length
-            const w = (item.width * (end - start)) / item.str.length
+            // O PDF so informa a largura do trecho inteiro; a fonte de reserva da a proporcao de cada parte.
+            const measure = (to: number) => ruler.measureText(item.str.slice(0, to)).width
+            const unit = item.width / (measure(item.str.length) || 1)
+            const x = item.transform[4] + measure(start) * unit
+            const w = (measure(end) - measure(start)) * unit
             const y = item.transform[5]
             const [x1, y1, x2, y2] = viewport.convertToViewportRectangle([x, y - height * 0.2, x + w, y + height * 0.9])
             found.push({
