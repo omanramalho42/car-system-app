@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Progress } from "@/components/ui/progress"
-import { findManualPage } from "@/lib/manual/catalog"
+import { findManualPage, findManualSources } from "@/lib/manual/catalog"
 import { manualKey, manualManager, useManualState, type ManualVehicle } from "@/lib/manual/manager"
 import { readManualFile, type StoredManual } from "@/lib/manual/storage"
 import { ManualReader } from "./manual-reader"
@@ -44,6 +44,7 @@ export function VehicleManual({ vehicle, query, onQueryChange }: Props) {
   const state = useManualState(key)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const page = findManualPage(vehicle)
+  const [source] = findManualSources(vehicle)
   const name = `${vehicle.makeName} ${vehicle.modelName} ${vehicle.year}`
 
   useEffect(() => {
@@ -185,7 +186,15 @@ export function VehicleManual({ vehicle, query, onQueryChange }: Props) {
                 Tentar de novo
               </Button>
             )}
-            {state.status !== "available" && pageLink}
+            {state.status === "error" && source && (
+              <Button variant="outline" className="gap-2" asChild>
+                <a href={source.url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4" />
+                  Abrir PDF oficial
+                </a>
+              </Button>
+            )}
+            {(state.status === "missing" || (state.status === "error" && !source)) && pageLink}
             {uploadButton}
           </div>
         </div>

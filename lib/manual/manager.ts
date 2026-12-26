@@ -88,6 +88,7 @@ async function indexAndSave(
 
 async function downloadFile(url: string, signal: AbortSignal, onProgress: (ratio: number | null) => void) {
   const res = await fetch(url, { signal })
+  if (res.status === 404) return "not-found"
   if (!res.ok || !res.body) return null
   const total = Number(res.headers.get("x-manual-size")) || null
   const chunks: BlobPart[] = []
@@ -154,6 +155,7 @@ export const manualManager = {
     const key = manualKey(vehicle)
     const { signal } = startJob(key)
     setState(key, { status: "downloading", ratio: null })
+    let published = false
     try {
       for (const source of findManualSources(vehicle)) {
         const params = new URLSearchParams({
@@ -166,12 +168,20 @@ export const manualManager = {
           setState(key, { status: "downloading", ratio })
         )
         signal.throwIfAborted()
+        if (file === "not-found") continue
+        published = true
         if (!file) continue
         const { title, language, note, url } = source
         await indexAndSave(key, file, { title, language, note, sourceUrl: url, origin: "official" }, signal)
         return
       }
-      throw new ManualError("O site da montadora não entregou o manual deste veículo.")
+      if (!published) {
+        setState(key, { status: "missing" })
+        return
+      }
+      throw new ManualError(
+        "O site da montadora recusou o download automático. Abra o PDF oficial no navegador e envie o arquivo aqui."
+      )
     } catch (error) {
       fail(key, signal, error)
     }

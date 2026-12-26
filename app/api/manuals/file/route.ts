@@ -48,6 +48,8 @@ export async function GET(request: NextRequest) {
     const upstream = await fetchFromManufacturer(source.url, request.signal)
     if (!upstream?.ok || !upstream.body) {
       await upstream?.body?.cancel()
+      // A montadora nao publicou este modelo/ano; tentar de novo nao adianta.
+      if (upstream?.status === 404) return NextResponse.json({ error: "Manual not found" }, { status: 404 })
       return NextResponse.json({ error: "Manual unavailable" }, { status: 502 })
     }
     const type = upstream.headers.get("content-type") ?? ""
