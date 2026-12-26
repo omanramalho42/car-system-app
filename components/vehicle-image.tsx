@@ -45,14 +45,14 @@ export function VehicleImage({
   const { photo } = result
   if (!photo) {
     return (
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-secondary pb-8 text-muted-foreground">
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-secondary text-muted-foreground">
         <Car className="h-10 w-10" />
-        <span className="text-xs">Foto nao disponivel</span>
+        <span className="text-xs">Foto não disponível</span>
       </div>
     )
   }
 
-  const note = photo.match === "model" ? "Foto do modelo, pode ser de outro ano ou versao" : undefined
+  const note = photo.match === "model" ? "Foto do modelo, pode ser de outro ano ou versão" : undefined
 
   return (
     <>

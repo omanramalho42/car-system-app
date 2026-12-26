@@ -28,13 +28,13 @@ export function VehiclePagination({ page, pageCount, onPageChange }: VehiclePagi
   if (pageCount <= 1) return null
 
   return (
-    <Pagination aria-label="Paginacao de veiculos">
+    <Pagination aria-label="Paginação de veículos">
       <PaginationContent>
         <PaginationItem>
           <Button
             variant="ghost"
             className="gap-1 px-2.5"
-            aria-label="Pagina anterior"
+            aria-label="Página anterior"
             disabled={page === 1}
             onClick={() => onPageChange(page - 1)}
           >
@@ -50,7 +50,7 @@ export function VehiclePagination({ page, pageCount, onPageChange }: VehiclePagi
               <Button
                 variant={item === page ? "default" : "ghost"}
                 size="icon"
-                aria-label={`Pagina ${item}`}
+                aria-label={`Página ${item}`}
                 aria-current={item === page ? "page" : undefined}
                 onClick={() => onPageChange(item)}
               >
@@ -63,11 +63,11 @@ export function VehiclePagination({ page, pageCount, onPageChange }: VehiclePagi
           <Button
             variant="ghost"
             className="gap-1 px-2.5"
-            aria-label="Proxima pagina"
+            aria-label="Próxima página"
             disabled={page === pageCount}
             onClick={() => onPageChange(page + 1)}
           >
-            <span className="hidden sm:inline">Proxima</span>
+            <span className="hidden sm:inline">Próxima</span>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </PaginationItem>

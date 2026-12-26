@@ -1,6 +1,8 @@
 "use client"
 
-import { usePersonalVehicles, vehicleStore } from "@/lib/vehicle-store"
+import { usePersonalVehicles, vehicleStore, isAlertOverdue } from "@/lib/vehicle-store"
+import { formatDate } from "@/lib/dates"
+import { pieceLabel, type Position } from "@/components/car-inspector/parts"
 import {
   Bell,
   AlertTriangle,
@@ -42,8 +44,6 @@ export default function AlertasPage() {
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
   const completed = allAlerts.filter((a) => a.completed)
 
-  const isOverdue = (date: string) => new Date(date) < new Date()
-
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 lg:px-6">
       <div className="mb-8">
@@ -79,7 +79,7 @@ export default function AlertasPage() {
               </h2>
               {pending.map((alert) => {
                 const AlertIcon = alertTypes[alert.type]?.icon || Bell
-                const overdue = isOverdue(alert.dueDate)
+                const overdue = isAlertOverdue(alert)
                 return (
                   <div
                     key={alert.id}
@@ -111,6 +111,7 @@ export default function AlertasPage() {
                       <p className="mt-0.5 text-xs text-primary">
                         <Car className="mr-1 inline h-3 w-3" />
                         {alert.vehicleName}
+                        {alert.part && ` · ${pieceLabel(alert.part, alert.partPosition as Position | undefined)}`}
                       </p>
                       {alert.description && (
                         <p className="mt-2 text-sm text-muted-foreground">
@@ -124,7 +125,7 @@ export default function AlertasPage() {
                         </Badge>
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Calendar className="h-3 w-3" />
-                          {new Date(alert.dueDate).toLocaleDateString("pt-BR")}
+                          {formatDate(alert.dueDate)}
                         </span>
                       </div>
                     </div>

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react"
+import { parseLocalDate } from "./dates"
 
 export interface PersonalVehicle {
   makeId: number
@@ -42,6 +43,18 @@ export interface Alert {
   dueMileage?: number
   type: "maintenance" | "inspection" | "insurance" | "other"
   completed: boolean
+  /** Peça do carro à qual o alerta se refere (mesmos ids de fotos e anotações por peça). */
+  part?: string
+  /** Unidade específica da peça, por exemplo "fl" para o pneu dianteiro esquerdo. */
+  partPosition?: string
+  severity?: "attention" | "critical"
+}
+
+/** O alerta só atrasa no dia seguinte à data limite. */
+export function isAlertOverdue(alert: Pick<Alert, "dueDate">) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return parseLocalDate(alert.dueDate) < today
 }
 
 export interface FuelRecord {
@@ -65,6 +78,8 @@ export interface Invoice {
 }
 
 type Listener = () => void
+
+const EMPTY_VEHICLES: PersonalVehicle[] = []
 
 let personalVehicles: PersonalVehicle[] = []
 let listeners: Set<Listener> = new Set()
@@ -121,7 +136,7 @@ export const vehicleStore = {
     return personalVehicles
   },
   getServerSnapshot() {
-    return [] as PersonalVehicle[]
+    return EMPTY_VEHICLES
   },
   addVehicle(
     vehicle: Omit<
