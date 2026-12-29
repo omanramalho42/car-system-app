@@ -104,7 +104,7 @@ export default function VehiclePublicPage({
           <p className="text-sm text-muted-foreground">
             {t("Não foi possível carregar as informações deste veículo")}
           </p>
-          <Link href="/">
+          <Link href="/explorar">
             <Button className="gap-2">
               <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
               {t("Voltar ao Início")}

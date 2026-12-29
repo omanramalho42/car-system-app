@@ -68,7 +68,7 @@ export default function AlertasPage() {
               {t("Adicione veículos pessoais e crie alertas para acompanhar manutenções")}
             </p>
           </div>
-          <Link href="/">
+          <Link href="/explorar">
             <Button>{t("Explorar Veículos")}</Button>
           </Link>
         </div>

@@ -92,7 +92,7 @@ export default function ManutencaoPage() {
               {t("Adicione veículos e registre modificações para acompanhar o histórico")}
             </p>
           </div>
-          <Link href="/">
+          <Link href="/explorar">
             <Button>{t("Explorar Veículos")}</Button>
           </Link>
         </div>

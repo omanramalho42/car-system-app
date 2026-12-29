@@ -56,7 +56,7 @@ export default function RelatoriosPage() {
               {t("Adicione veículos para visualizar relatórios detalhados")}
             </p>
           </div>
-          <Link href="/">
+          <Link href="/explorar">
             <Button>{t("Explorar Veículos")}</Button>
           </Link>
         </div>

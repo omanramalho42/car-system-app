@@ -100,7 +100,7 @@ export default function MeusVeiculosPage() {
               {t("Explore os veículos disponíveis e adicione como seu veículo pessoal para acompanhar manutenções, modificações e muito mais.")}
             </p>
           </div>
-          <Link href="/">
+          <Link href="/explorar">
             <Button className="gap-2">
               <Plus className="h-4 w-4" />
               {t("Explorar Veículos")}

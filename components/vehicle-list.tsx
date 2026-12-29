@@ -115,7 +115,7 @@ export function VehicleList() {
     if (sortBy !== DEFAULT_SORT) params.set("sort", sortBy)
     if (page > 1) params.set("page", String(page))
     const query = params.toString()
-    const href = query ? `/?${query}` : "/"
+    const href = query ? `/explorar?${query}` : "/explorar"
     window.history.replaceState(null, "", href)
     setListHref(href)
   }, [filters, sortBy, page])
