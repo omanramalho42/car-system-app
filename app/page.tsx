@@ -1,11 +1,19 @@
-"use client"
+import type { Metadata } from "next"
+import { Archivo } from "next/font/google"
+import { Landing } from "@/components/landing"
 
-import { VehicleList } from "@/components/vehicle-list"
+const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-display" })
 
-export default function HomePage() {
+export const metadata: Metadata = {
+  title: "AutoGest: o histórico do seu carro, peça por peça",
+  description:
+    "Guarde o histórico do seu carro, receba avisos de manutenção e veja cada peça em 3D antes de levar para a oficina.",
+}
+
+export default function LandingPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
-      <VehicleList />
+    <div className={archivo.variable}>
+      <Landing />
     </div>
   )
 }

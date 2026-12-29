@@ -66,7 +66,7 @@ export default function AlertasPage() {
               Adicione veiculos pessoais e crie alertas para acompanhar manutencoes
             </p>
           </div>
-          <Link href="/">
+          <Link href="/explorar">
             <Button>Explorar Veiculos</Button>
           </Link>
         </div>

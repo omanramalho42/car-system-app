@@ -237,7 +237,7 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
   return (
     <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-4 lg:px-6">
       <Button variant="ghost" size="sm" className="-ml-2 mb-3 gap-2 text-muted-foreground" asChild>
-        <Link href={currentVehicle ? "/meus-veiculos" : "/"}>
+        <Link href={currentVehicle ? "/meus-veiculos" : "/explorar"}>
           <ArrowLeft className="h-4 w-4" />
           {currentVehicle ? "Meus veículos" : "Voltar"}
         </Link>

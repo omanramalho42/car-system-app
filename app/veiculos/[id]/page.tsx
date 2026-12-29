@@ -102,7 +102,7 @@ export default function VehiclePublicPage({
           <p className="text-sm text-muted-foreground">
             Nao foi possivel carregar as informacoes deste veiculo
           </p>
-          <Link href="/">
+          <Link href="/explorar">
             <Button className="gap-2">
               <ArrowLeft className="h-4 w-4" />
               Voltar ao Inicio

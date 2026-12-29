@@ -80,7 +80,7 @@ export default function ManutencaoPage() {
               Adicione veiculos e registre modificacoes para acompanhar o historico
             </p>
           </div>
-          <Link href="/">
+          <Link href="/explorar">
             <Button>Explorar Veiculos</Button>
           </Link>
         </div>

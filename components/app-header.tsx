@@ -21,7 +21,7 @@ import { usePersonalVehicles } from "@/lib/vehicle-store"
 import { cn } from "@/lib/utils"
 
 const navItems = [
-  { href: "/", label: "Explorar", icon: Search },
+  { href: "/explorar", label: "Explorar", icon: Search },
   { href: "/meus-veiculos", label: "Meus Veiculos", icon: Heart },
   { href: "/manutencao", label: "Manutencao", icon: Wrench },
   { href: "/alertas", label: "Alertas", icon: Bell },
@@ -37,6 +37,9 @@ export function AppHeader() {
     (acc, v) => acc + v.alerts.filter((a) => !a.completed).length,
     0
   )
+
+  // A landing tem cabeçalho próprio.
+  if (pathname === "/") return null
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">

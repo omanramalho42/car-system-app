@@ -54,7 +54,7 @@ export default function RelatoriosPage() {
               Adicione veiculos para visualizar relatorios detalhados
             </p>
           </div>
-          <Link href="/">
+          <Link href="/explorar">
             <Button>Explorar Veiculos</Button>
           </Link>
         </div>
