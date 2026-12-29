@@ -56,7 +56,7 @@ export function AppHeader() {
           </span>
         </Link>
 
-        <nav className="ms-4 hidden items-center gap-1 xl:flex">
+        <nav className="ms-4 hidden items-center gap-1 xl:max-2xl:ms-2 xl:flex">
           {navItems.map((item) => {
             const Icon = item.icon
             const isActive = pathname === item.href
