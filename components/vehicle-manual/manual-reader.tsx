@@ -9,8 +9,17 @@ import { openPdf } from "@/lib/manual/pdf"
 import { parseQuery, searchManual } from "@/lib/manual/search"
 import { readManualFile, type StoredManual } from "@/lib/manual/storage"
 import { ManualPageView } from "./manual-page-view"
+import { msg, useI18n } from "@/lib/i18n"
 
-const TOPICS = ["Óleo do motor", "Calibragem", "Fusíveis", "Bateria", "Luz de advertência", "Estepe", "Manutenção"]
+const TOPICS = [
+  msg("Óleo do motor"),
+  msg("Calibragem"),
+  msg("Fusíveis"),
+  msg("Bateria"),
+  msg("Luz de advertência"),
+  msg("Estepe"),
+  msg("Manutenção"),
+]
 const RESULTS_STEP = 20
 
 interface Props {
@@ -20,6 +29,7 @@ interface Props {
 }
 
 export function ManualReader({ manual, query, onQueryChange }: Props) {
+  const { t } = useI18n()
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
   const [page, setPage] = useState(1)
@@ -77,22 +87,22 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
-            aria-label="Pesquisar no manual"
-            placeholder="Pesquisar no manual, por exemplo: óleo do motor"
+            aria-label={t("Pesquisar no manual")}
+            placeholder={t("Pesquisar no manual, por exemplo: óleo do motor")}
             value={query}
             disabled={!hasText}
             onChange={(e) => onQueryChange(e.target.value)}
-            className="h-11 bg-input pl-10 pr-10 text-foreground [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 bg-input ps-10 pe-10 text-foreground [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
               type="button"
-              aria-label="Limpar pesquisa"
+              aria-label={t("Limpar pesquisa")}
               onClick={() => onQueryChange("")}
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
+              className="absolute end-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>
@@ -100,7 +110,7 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
         </div>
         {hasText ? (
           <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
-            {TOPICS.map((topic) => (
+            {TOPICS.map((source) => t(source)).map((topic) => (
               <button
                 key={topic}
                 type="button"
@@ -118,7 +128,7 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Este PDF é formado só por imagens, então a pesquisa não funciona nele. Você ainda pode folhear as páginas.
+            {t("Este PDF é formado só por imagens, então a pesquisa não funciona nele. Você ainda pode folhear as páginas.")}
           </p>
         )}
       </div>
@@ -128,10 +138,10 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
           <div className={`${showResultsOnMobile ? "" : "hidden"} min-w-0 lg:block`}>
             <p aria-live="polite" className="mb-2 text-sm text-muted-foreground">
               {results.length === 0
-                ? "Nada encontrado. Tente uma palavra mais simples."
-                : `${results.length} ${results.length === 1 ? "página encontrada" : "páginas encontradas"}`}
+                ? t("Nada encontrado. Tente uma palavra mais simples.")
+                : t("{count} páginas encontradas", { count: results.length })}
             </p>
-            <ul className="flex flex-col gap-2 lg:max-h-[70vh] lg:overflow-y-auto lg:pr-1">
+            <ul className="flex flex-col gap-2 lg:max-h-[70vh] lg:overflow-y-auto lg:pe-1">
               {results.slice(0, shown).map((result) => (
                 <li key={result.page}>
                   <button
@@ -141,11 +151,11 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
                       goToPage(result.page)
                       setMobileView("page")
                     }}
-                    className={`w-full rounded-lg border p-3 text-left transition-colors ${
+                    className={`w-full rounded-lg border p-3 text-start transition-colors ${
                       result.page === page ? "border-primary/50 bg-primary/5" : "border-border hover:bg-secondary"
                     }`}
                   >
-                    <span className="text-xs font-semibold text-primary">Página {result.page}</span>
+                    <span className="text-xs font-semibold text-primary">{t("Página {page}", { page: result.page })}</span>
                     <span className="mt-1 block break-words text-sm leading-relaxed text-muted-foreground">
                       {result.snippet.map((part, i) =>
                         part.hit ? (
@@ -163,7 +173,7 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
               {results.length > shown && (
                 <li>
                   <Button variant="ghost" className="w-full" onClick={() => setShown(shown + RESULTS_STEP)}>
-                    Mostrar mais resultados
+                    {t("Mostrar mais resultados")}
                   </Button>
                 </li>
               )}
@@ -174,15 +184,15 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
         <div className={`${showResultsOnMobile ? "hidden" : ""} min-w-0 lg:block`}>
           {searching && (
             <Button variant="ghost" size="sm" className="mb-2 gap-2 lg:hidden" onClick={() => setMobileView("results")}>
-              <ArrowLeft className="h-4 w-4" />
-              Voltar aos resultados
+              <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+              {t("Voltar aos resultados")}
             </Button>
           )}
           <div className="overflow-hidden rounded-lg border border-border">
             <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/50 p-1.5">
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" aria-label="Página anterior" disabled={page <= 1} onClick={() => goToPage(page - 1)}>
-                  <ChevronLeft className="h-4 w-4" />
+                <Button variant="ghost" size="icon" aria-label={t("Página anterior")} disabled={page <= 1} onClick={() => goToPage(page - 1)}>
+                  <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
                 </Button>
                 <form
                   className="flex items-center gap-1.5 text-sm text-muted-foreground"
@@ -192,30 +202,30 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
                   }}
                 >
                   <Input
-                    aria-label="Ir para a página"
+                    aria-label={t("Ir para a página")}
                     inputMode="numeric"
                     value={pageInput}
                     onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ""))}
                     onBlur={() => goToPage(Number(pageInput) || page)}
                     className="h-8 w-14 bg-input text-center text-foreground"
                   />
-                  <span className="whitespace-nowrap">de {manual.pages.length}</span>
+                  <span className="whitespace-nowrap">{t("de {total}", { total: manual.pages.length })}</span>
                 </form>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Próxima página"
+                  aria-label={t("Próxima página")}
                   disabled={page >= manual.pages.length}
                   onClick={() => goToPage(page + 1)}
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                 </Button>
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" aria-label="Diminuir zoom" disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)}>
+                <Button variant="ghost" size="icon" aria-label={t("Diminuir zoom")} disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)}>
                   <ZoomOut className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label="Aumentar zoom" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)}>
+                <Button variant="ghost" size="icon" aria-label={t("Aumentar zoom")} disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)}>
                   <ZoomIn className="h-4 w-4" />
                 </Button>
               </div>
@@ -226,7 +236,7 @@ export function ManualReader({ manual, query, onQueryChange }: Props) {
               ) : (
                 <div className="flex h-60 items-center justify-center p-4 text-center text-sm text-muted-foreground">
                   {openFailed ? (
-                    "Não foi possível abrir o manual guardado. Remova e baixe de novo."
+                    t("Não foi possível abrir o manual guardado. Remova e baixe de novo.")
                   ) : (
                     <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   )}

@@ -1,3 +1,5 @@
+import { msg } from "@/lib/i18n/translator"
+
 /**
  * Looks up a real, freely licensed photo of a vehicle on Wikimedia.
  *
@@ -174,7 +176,7 @@ function toPhoto(page: WikiPage, match: VehiclePhoto["match"]): VehiclePhoto | n
     largeUrl:
       info.width > LARGE_WIDTH ? url.replace(`/${CARD_WIDTH}px-`, `/${LARGE_WIDTH}px-`) : info.url,
     match,
-    author: plainText(info.extmetadata?.Artist?.value) || "Autor desconhecido",
+    author: plainText(info.extmetadata?.Artist?.value) || msg("Autor desconhecido"),
     license: plainText(info.extmetadata?.LicenseShortName?.value),
     sourceUrl: info.descriptionurl,
   }
