@@ -15,7 +15,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { msg, useI18n } from "@/lib/i18n"
-import { formatDate } from "@/lib/dates"
 
 const modCategories: Record<string, { label: string; color: string }> = {
   performance: { label: msg("Performance"), color: "bg-chart-1" },
