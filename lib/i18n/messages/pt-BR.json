@@ -1,4 +1,8 @@
 {
+  "Garantia de {count} dias": {
+    "one": "Garantia de {count} dia",
+    "other": "Garantia de {count} dias"
+  },
   "Você tem {count} veículos registrados": {
     "one": "Você tem {count} veículo registrado",
     "other": "Você tem {count} veículos registrados"
@@ -35,6 +39,10 @@
     "one": "{count} foto",
     "other": "{count} fotos"
   },
+  "{count} lojas encontradas": {
+    "one": "{count} loja encontrada",
+    "other": "{count} lojas encontradas"
+  },
   "{count} modelos encontrados": {
     "one": "{count} modelo encontrado",
     "other": "{count} modelos encontrados"
@@ -62,6 +70,10 @@
   "{count} páginas encontradas": {
     "one": "{count} página encontrada",
     "other": "{count} páginas encontradas"
+  },
+  "{count} tarefas em aberto": {
+    "one": "{count} tarefa em aberto",
+    "other": "{count} tarefas em aberto"
   },
   "{count} unidades": {
     "one": "{count} unidade",

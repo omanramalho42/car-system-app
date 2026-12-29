@@ -1,4 +1,5 @@
 import { upload } from "@vercel/blob/client"
+import { msg, type Params } from "@/lib/i18n/translator"
 import type { MediaDriver } from "./media"
 import { maxBytes, mediaFolder, mediaRule } from "./media-rules"
 
@@ -9,11 +10,23 @@ export interface UploadedMedia {
   url: string
 }
 
+/** A mensagem é a frase em português, traduzida na tela com `t(message, params)`. */
+export class UploadError extends Error {
+  constructor(
+    message: string,
+    readonly params: Params = {}
+  ) {
+    super(message)
+  }
+}
+
 export async function uploadShopMedia(shopId: string, file: File, driver: MediaDriver): Promise<UploadedMedia> {
   const rule = mediaRule(file.type)
-  if (!rule) throw new Error(`${file.name}: use JPG, PNG, WebP, MP4, WebM ou MOV.`)
+  if (!rule) throw new UploadError(msg("{name}: use JPG, PNG, WebP, MP4, WebM ou MOV."), { name: file.name })
   const limit = maxBytes(rule.kind)
-  if (file.size > limit) throw new Error(`${file.name}: o limite é ${limit / 1024 / 1024} MB.`)
+  if (file.size > limit) {
+    throw new UploadError(msg("{name}: o limite é {size} MB."), { name: file.name, size: limit / 1024 / 1024 })
+  }
   const pathname = `${mediaFolder(shopId)}${rule.kind}.${rule.extension}`
 
   if (driver === "blob") {
@@ -34,6 +47,6 @@ export async function uploadShopMedia(shopId: string, file: File, driver: MediaD
     body: file,
   })
   const body = await response.json()
-  if (!response.ok) throw new Error(body.error)
+  if (!response.ok) throw new UploadError(body.error)
   return { kind: rule.kind, url: body.url }
 }

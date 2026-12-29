@@ -28,6 +28,12 @@ uso), defina no servidor `ANTHROPIC_API_KEY`, criada em https://platform.claude.
 longo que a pessoa digita no chat. Faltando uma das duas, a IA fica desligada. O código existe porque qualquer visitante
 pode criar conta: sem ele, todos gastariam os créditos da chave.
 
+## Preço de peças (PriceWise)
+
+No orçamento, a oficina pode pesquisar o preço de uma peça com marca e código. A busca usa a `pricewise-api`, do
+repositório `web-scrapping`, e aparece quando `PRICEWISE_API_URL` e `PRICEWISE_API_KEY` estão definidas no servidor. Crie
+uma chave só para este app, para separar o histórico do dos e-commerces. Só aparecem anúncios que trazem o código da peça.
+
 ## Manuais dos veículos
 
 `services/manuals/` é o serviço de manuais, com banco próprio (`MANUALS_DATABASE_URL`), separado do banco das lojas.

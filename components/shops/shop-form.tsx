@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { msg, useI18n } from "@/lib/i18n"
 import type { ActionResult } from "@/lib/shops/actions"
 import { formatPhone, formatZip } from "@/lib/shops/format"
 import { weekdays } from "@/lib/shops/opening-hours"
@@ -36,6 +37,7 @@ export function ShopForm({
   submitLabel: string
   onSubmit: (input: ShopInput) => Promise<ActionResult>
 }) {
+  const { t } = useI18n()
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [saving, setSaving] = useState(false)
@@ -53,13 +55,13 @@ export function ShopForm({
       const response = await fetch(`/api/geocode?${new URLSearchParams({ street, number, city, state })}`)
       const body = await response.json()
       if (!response.ok) {
-        toast.error(body.error)
+        toast.error(t(body.error))
         return
       }
       set("point", { lat: body.lat, lng: body.lng })
-      if (!body.precise) toast.info("Achei só a região. Arraste o marcador até a porta da loja.")
+      if (!body.precise) toast.info(t("Achei só a região. Arraste o marcador até a porta da loja."))
     } catch {
-      toast.error("Sem conexão. Marque o ponto no mapa.")
+      toast.error(t("Sem conexão. Marque o ponto no mapa."))
     } finally {
       setLocating(false)
     }
@@ -70,7 +72,7 @@ export function ShopForm({
     const form = event.currentTarget
     const { point, ...rest } = values
     if (!point) {
-      setErrors({ lat: "Marque a loja no mapa." })
+      setErrors({ lat: msg("Marque a loja no mapa.") })
       form.querySelector("[data-location]")?.scrollIntoView({ block: "center" })
       return
     }
@@ -79,11 +81,11 @@ export function ShopForm({
       const result = await onSubmit({ ...rest, ...point })
       if (!result.ok) {
         setErrors(result.fields ?? {})
-        toast.error(result.error)
+        toast.error(t(result.error))
         requestAnimationFrame(() => form.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" }))
       }
     } catch {
-      toast.error("Não foi possível salvar. Confira sua conexão e tente de novo.")
+      toast.error(t("Não foi possível salvar. Confira sua conexão e tente de novo."))
     } finally {
       setSaving(false)
     }
@@ -99,11 +101,11 @@ export function ShopForm({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-10">
       <section className="flex flex-col gap-5">
-        <h2 className="text-lg font-bold text-foreground">Como os clientes veem a loja</h2>
-        <FormField label="Nome da loja" error={errors.name}>
+        <h2 className="text-lg font-bold text-foreground">{t("Como os clientes veem a loja")}</h2>
+        <FormField label={t("Nome da loja")} error={errors.name}>
           {(field) => <Input {...field} {...input("name")} maxLength={80} />}
         </FormField>
-        <FormField label="Descrição" hint="Conte o que a loja faz de melhor." error={errors.description}>
+        <FormField label={t("Descrição")} hint={t("Conte o que a loja faz de melhor.")} error={errors.description}>
           {(field) => (
             <Textarea
               {...field}
@@ -115,7 +117,7 @@ export function ShopForm({
           )}
         </FormField>
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField label="Telefone" error={errors.phone}>
+          <FormField label={t("Telefone")} error={errors.phone}>
             {(field) => (
               <Input
                 {...field}
@@ -125,7 +127,7 @@ export function ShopForm({
               />
             )}
           </FormField>
-          <FormField label="WhatsApp (opcional)" error={errors.whatsapp}>
+          <FormField label={t("WhatsApp (opcional)")} error={errors.whatsapp}>
             {(field) => (
               <Input
                 {...field}
@@ -139,7 +141,7 @@ export function ShopForm({
       </section>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-4 text-lg font-bold text-foreground">Especialidades</legend>
+        <legend className="mb-4 text-lg font-bold text-foreground">{t("Especialidades")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {specialties.map(({ id, label, examples, icon: Icon }) => {
             const checked = values.specialties.includes(id)
@@ -162,21 +164,21 @@ export function ShopForm({
                   }
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-foreground">{label}</span>
-                  <span className="block text-sm text-muted-foreground">{examples}</span>
+                  <span className="block text-sm font-medium text-foreground">{t(label)}</span>
+                  <span className="block text-sm text-muted-foreground">{t(examples)}</span>
                 </span>
                 <Icon className="size-4 shrink-0 text-muted-foreground" />
               </label>
             )
           })}
         </div>
-        {errors.specialties && <FieldError>{errors.specialties}</FieldError>}
+        {errors.specialties && <FieldError>{t(errors.specialties)}</FieldError>}
       </fieldset>
 
       <section className="flex flex-col gap-5">
-        <h2 className="text-lg font-bold text-foreground">Endereço</h2>
+        <h2 className="text-lg font-bold text-foreground">{t("Endereço")}</h2>
         <div className="grid gap-5 sm:grid-cols-6">
-          <FormField label="CEP" error={errors.zip} className="sm:col-span-2">
+          <FormField label={t("CEP")} error={errors.zip} className="sm:col-span-2">
             {(field) => (
               <Input
                 {...field}
@@ -186,22 +188,22 @@ export function ShopForm({
               />
             )}
           </FormField>
-          <FormField label="Rua" error={errors.street} className="sm:col-span-4">
+          <FormField label={t("Rua")} error={errors.street} className="sm:col-span-4">
             {(field) => <Input {...field} {...input("street")} />}
           </FormField>
-          <FormField label="Número" error={errors.number} className="sm:col-span-2">
+          <FormField label={t("Número")} error={errors.number} className="sm:col-span-2">
             {(field) => <Input {...field} {...input("number")} />}
           </FormField>
-          <FormField label="Complemento (opcional)" error={errors.complement} className="sm:col-span-4">
+          <FormField label={t("Complemento (opcional)")} error={errors.complement} className="sm:col-span-4">
             {(field) => <Input {...field} {...input("complement")} />}
           </FormField>
-          <FormField label="Bairro" error={errors.district} className="sm:col-span-2">
+          <FormField label={t("Bairro")} error={errors.district} className="sm:col-span-2">
             {(field) => <Input {...field} {...input("district")} />}
           </FormField>
-          <FormField label="Cidade" error={errors.city} className="sm:col-span-3">
+          <FormField label={t("Cidade")} error={errors.city} className="sm:col-span-3">
             {(field) => <Input {...field} {...input("city")} />}
           </FormField>
-          <FormField label="UF" error={errors.state} className="sm:col-span-1">
+          <FormField label={t("UF")} error={errors.state} className="sm:col-span-1">
             {(field) => (
               <Input
                 {...field}
@@ -215,22 +217,22 @@ export function ShopForm({
         <div data-location className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-md text-sm text-muted-foreground">
-              Busque o endereço e depois arraste o marcador, ou clique no mapa, até o ponto exato da loja.
+              {t("Busque o endereço e depois arraste o marcador, ou clique no mapa, até o ponto exato da loja.")}
             </p>
             <Button type="button" variant="secondary" onClick={findAddress} disabled={locating}>
               {locating ? <Spinner /> : <MapPinned />}
-              Achar no mapa
+              {t("Achar no mapa")}
             </Button>
           </div>
           <div className="h-80 overflow-hidden rounded-xl border border-border">
             <LocationPicker value={values.point} onChange={(point) => set("point", point)} />
           </div>
-          {(errors.lat || errors.lng) && <FieldError>{errors.lat ?? errors.lng}</FieldError>}
+          {(errors.lat || errors.lng) && <FieldError>{t(errors.lat ?? errors.lng)}</FieldError>}
         </div>
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-bold text-foreground">Horário de atendimento</h2>
+        <h2 className="text-lg font-bold text-foreground">{t("Horário de atendimento")}</h2>
         <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
           {weekdays.map((name, index) => {
             const day = values.openingHours[index]
@@ -243,34 +245,34 @@ export function ShopForm({
                     checked={day !== null}
                     onCheckedChange={(open) => setDay(open ? { open: "08:00", close: "18:00" } : null)}
                   />
-                  {name}
+                  {t(name)}
                 </label>
                 {day ? (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Input
                       type="time"
                       className="w-32 text-foreground"
-                      aria-label={`${name}: abre às`}
+                      aria-label={t("{day}: abre às", { day: t(name) })}
                       value={day.open}
                       onChange={(event) => setDay({ ...day, open: event.target.value })}
                     />
-                    às
+                    {t("às")}
                     <Input
                       type="time"
                       className="w-32 text-foreground"
-                      aria-label={`${name}: fecha às`}
+                      aria-label={t("{day}: fecha às", { day: t(name) })}
                       value={day.close}
                       onChange={(event) => setDay({ ...day, close: event.target.value })}
                     />
                   </div>
                 ) : (
-                  <span className="text-sm text-muted-foreground">Fechado</span>
+                  <span className="text-sm text-muted-foreground">{t("Fechado")}</span>
                 )}
               </li>
             )
           })}
         </ul>
-        {errors.openingHours && <FieldError>{errors.openingHours}</FieldError>}
+        {errors.openingHours && <FieldError>{t(errors.openingHours)}</FieldError>}
       </section>
 
       <Button type="submit" size="lg" className="self-start" disabled={saving}>

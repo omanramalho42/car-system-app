@@ -36,7 +36,7 @@ for (const path of sourceFiles) {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && /^(t|msg)$/.test(node.expression.text)) {
       const [source] = node.arguments
       if (source && ts.isStringLiteralLike(source)) used.set(source.text, at(node))
-      else if (source && (ts.isTemplateExpression(source) || ts.isBinaryExpression(source)))
+      else if (source && (ts.isTemplateExpression(source) || (ts.isBinaryExpression(source) && source.operatorToken.kind === ts.SyntaxKind.PlusToken)))
         problems.push(`${at(node)}: use t("... {valor} ...", { valor }) em vez de montar o texto`)
     } else if (!name.startsWith("components/ui/")) {
       const text = ts.isJsxText(node)

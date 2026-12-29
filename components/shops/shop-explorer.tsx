@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import { useI18n } from "@/lib/i18n"
 import { formatDistance, formatPrice } from "@/lib/shops/format"
 import type { ShopResult } from "@/lib/shops/queries"
 import { specialties, specialtyLabel } from "@/lib/shops/specialties"
@@ -30,6 +31,7 @@ export interface ExplorerFilters {
 export const RADIUS_OPTIONS = [5, 10, 25, 50, 100]
 
 export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters: ExplorerFilters }) {
+  const { t } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
@@ -59,7 +61,7 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
 
   function locate() {
     if (!navigator.geolocation) {
-      toast.error("Seu navegador não informa a localização. Busque pela cidade.")
+      toast.error(t("Seu navegador não informa a localização. Busque pela cidade."))
       return
     }
     setLocating(true)
@@ -70,7 +72,7 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
       },
       () => {
         setLocating(false)
-        toast.error("Não consegui sua localização. Libere o acesso no navegador ou busque pela cidade.")
+        toast.error(t("Não consegui sua localização. Libere o acesso no navegador ou busque pela cidade."))
       },
       { timeout: 10_000, maximumAge: 300_000 }
     )
@@ -87,11 +89,11 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
     <div className="flex flex-col lg:h-[calc(100dvh-4rem)]">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-4 lg:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold text-foreground">Lojas e serviços</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t("Lojas e serviços")}</h1>
           <Button asChild variant="outline" size="sm">
             <Link href="/minha-loja">
               <Store />
-              Tenho uma loja
+              {t("Tenho uma loja")}
             </Link>
           </Button>
         </div>
@@ -107,8 +109,8 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              aria-label="Buscar serviço, produto, loja ou cidade"
-              placeholder="Serviço, produto, loja ou cidade"
+              aria-label={t("Buscar serviço, produto, loja ou cidade")}
+              placeholder={t("Serviço, produto, loja ou cidade")}
               className="h-10 pl-9"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -116,7 +118,7 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
           </div>
           <Button type="submit" className="h-10">
             {pending ? <Spinner /> : <Search />}
-            Buscar
+            {t("Buscar")}
           </Button>
           {filters.near ? (
             <div className="flex gap-1">
@@ -124,13 +126,13 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
                 value={String(filters.near.radiusKm)}
                 onValueChange={(value) => apply({ near: { ...filters.near!, radiusKm: Number(value) } })}
               >
-                <SelectTrigger aria-label="Distância máxima" className="data-[size=default]:h-10">
+                <SelectTrigger aria-label={t("Distância máxima")} className="data-[size=default]:h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {RADIUS_OPTIONS.map((km) => (
                     <SelectItem key={km} value={String(km)}>
-                      Até {km} km
+                      {t("Até {km} km", { km })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -139,7 +141,7 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
                 type="button"
                 variant="secondary"
                 size="icon-lg"
-                aria-label="Parar de usar minha localização"
+                aria-label={t("Parar de usar minha localização")}
                 onClick={() => apply({ near: null })}
               >
                 <X />
@@ -148,11 +150,11 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
           ) : (
             <Button type="button" variant="secondary" className="h-10" onClick={locate} disabled={locating}>
               {locating ? <Spinner /> : <LocateFixed />}
-              Perto de mim
+              {t("Perto de mim")}
             </Button>
           )}
         </form>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:-mx-6 lg:px-6" role="group" aria-label="Especialidade">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:-mx-6 lg:px-6" role="group" aria-label={t("Especialidade")}>
           {specialties.map(({ id, label, icon: Icon }) => {
             const active = filters.specialty === id
             return (
@@ -169,7 +171,7 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
                 )}
               >
                 <Icon className="size-4" />
-                {label}
+                {t(label)}
               </button>
             )
           })}
@@ -179,14 +181,14 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[26rem_1fr]">
         <div className={cn("min-h-0 lg:block lg:overflow-y-auto lg:border-r lg:border-border", view === "map" && "hidden")}>
           <p className="px-4 pt-4 text-sm text-muted-foreground lg:px-6" aria-live="polite">
-            {shops.length === 1 ? "1 loja encontrada" : `${shops.length} lojas encontradas`}
+            {t("{count} lojas encontradas", { count: shops.length })}
           </p>
           {shops.length === 0 ? (
             <div className="flex flex-col items-start gap-3 px-4 py-6 lg:px-6">
               <p className="text-foreground">
                 {hasFilters
-                  ? "Nenhuma loja atende a esta busca. Tente outro termo ou uma distância maior."
-                  : "Ainda não há lojas publicadas. A sua pode ser a primeira."}
+                  ? t("Nenhuma loja atende a esta busca. Tente outro termo ou uma distância maior.")
+                  : t("Ainda não há lojas publicadas. A sua pode ser a primeira.")}
               </p>
               {hasFilters ? (
                 <Button
@@ -196,11 +198,11 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
                     apply({ query: "", specialty: "", near: null })
                   }}
                 >
-                  Limpar busca
+                  {t("Limpar busca")}
                 </Button>
               ) : (
                 <Button asChild>
-                  <Link href="/minha-loja/nova">Cadastrar minha loja</Link>
+                  <Link href="/minha-loja/nova">{t("Cadastrar minha loja")}</Link>
                 </Button>
               )}
             </div>
@@ -239,7 +241,7 @@ export function ShopExplorer({ shops, filters }: { shops: ShopResult[]; filters:
         onClick={() => setView(view === "list" ? "map" : "list")}
       >
         {view === "list" ? <MapIcon /> : <ListFilter />}
-        {view === "list" ? "Ver mapa" : "Ver lista"}
+        {view === "list" ? t("Ver mapa") : t("Ver lista")}
       </Button>
     </div>
   )
@@ -254,6 +256,8 @@ function ShopCard({
   selected: boolean
   onShowOnMap?: () => void
 }) {
+  const i18n = useI18n()
+  const { t } = i18n
   return (
     <article
       className={cn("rounded-xl border bg-card p-4 transition-colors", selected ? "border-primary" : "border-border")}
@@ -271,20 +275,20 @@ function ShopCard({
           {shop.rating !== null && <RatingSummary average={shop.rating} total={shop.reviewCount} className="mt-1" />}
         </div>
         {onShowOnMap && (
-          <Button variant="secondary" size="sm" onClick={onShowOnMap} aria-label={`Mostrar ${shop.name} no mapa`}>
+          <Button variant="secondary" size="sm" onClick={onShowOnMap} aria-label={t("Mostrar {name} no mapa", { name: shop.name })}>
             <MapPin />
-            {shop.distanceKm === null ? "Mapa" : formatDistance(shop.distanceKm)}
+            {shop.distanceKm === null ? t("Mapa") : formatDistance(shop.distanceKm, i18n)}
           </Button>
         )}
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">{shop.specialties.map(specialtyLabel).join(", ")}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{shop.specialties.map((id) => t(specialtyLabel(id))).join(", ")}</p>
       {shop.items.length > 0 && (
         <ul className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
           {shop.items.map((item) => (
             <li key={item.id} className="flex items-center gap-3 text-sm">
               {item.image && <img src={item.image} alt="" className="size-10 shrink-0 rounded-md object-cover" />}
               <span className="min-w-0 flex-1 truncate text-foreground">{item.name}</span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">{formatPrice(item)}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">{formatPrice(item, i18n)}</span>
             </li>
           ))}
         </ul>

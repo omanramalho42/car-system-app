@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cnp
     return Response.json({ error: lookupMessages[result.reason] }, { status: statusByReason[result.reason] })
   }
   if (!result.company.active) {
-    return Response.json({ error: inactiveMessage(result.company.status) }, { status: 422 })
+    return Response.json({ error: inactiveMessage }, { status: 422 })
   }
   return Response.json(result.company)
 }

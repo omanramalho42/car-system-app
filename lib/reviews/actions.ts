@@ -25,7 +25,7 @@ const NO_ACCESS = msg("Você não tem acesso a esta loja.")
 
 function refresh(shopId: string, slug: string) {
   revalidatePath(`/lojas/${slug}`)
-  revalidatePath(`/minha-loja/${shopId}`)
+  revalidatePath(`/minha-loja/${shopId}`, "layout")
   revalidatePath("/comunidade", "layout")
 }
 
@@ -79,7 +79,7 @@ export async function createVisit(shopId: string, itemId: string): Promise<Actio
     .insert(serviceVisits)
     .values({ shopId: shop.id, specialty: item.specialty, serviceType: item.serviceType, title: item.name })
     .returning({ token: serviceVisits.claimToken })
-  revalidatePath(`/minha-loja/${shop.id}`)
+  revalidatePath(`/minha-loja/${shop.id}`, "layout")
   return { ok: true, token: visit.token }
 }
 

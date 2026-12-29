@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import { createTranslator } from "@/lib/i18n/translator"
 import { formatCnpj, isValidCnpj } from "@/lib/shops/cnpj"
 import { lookupCompany, parseCompany } from "@/lib/shops/cnpj-lookup"
 import { formatDistance, formatPrice, parsePrice, slugify } from "@/lib/shops/format"
@@ -7,6 +8,8 @@ import { matchSpecialties, serviceTypes, specialties } from "@/lib/shops/special
 import { catalogItemSchema } from "@/lib/shops/validation"
 
 vi.mock("server-only", () => ({}))
+
+const pt = createTranslator("pt-BR", {})
 
 describe("CNPJ", () => {
   it("aceita numérico e alfanumérico com dígitos certos", () => {
@@ -64,8 +67,8 @@ describe("preço", () => {
   ])("lê %s", (text, cents) => expect(parsePrice(text)).toBe(cents))
 
   it("mostra a forma de cobrança", () => {
-    expect(formatPrice({ priceType: "quote", priceCents: null })).toBe("Sob orçamento")
-    expect(formatPrice({ priceType: "from", priceCents: 8000 })).toMatch(/^A partir de R\$\s80,00$/)
+    expect(formatPrice({ priceType: "quote", priceCents: null }, pt)).toBe("Sob orçamento")
+    expect(formatPrice({ priceType: "from", priceCents: 8000 }, pt)).toMatch(/^A partir de R\$\s80,00$/)
   })
 })
 
@@ -120,7 +123,7 @@ it("acha especialidades sem acento e por exemplo", () => {
 })
 
 it("formata distância e endereço da página", () => {
-  expect(formatDistance(0.04)).toBe("100 m")
-  expect(formatDistance(3.24)).toBe("3,2 km")
+  expect(formatDistance(0.04, pt)).toBe("100 m")
+  expect(formatDistance(3.24, pt)).toBe("3,2 km")
   expect(slugify("Oficina São João & Cia")).toBe("oficina-sao-joao-cia")
 })

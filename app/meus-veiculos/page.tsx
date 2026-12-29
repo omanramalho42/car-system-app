@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { LinkedVehicles } from "@/components/shops/linked-vehicles"
 import { VehicleImage } from "@/components/vehicle-image"
 import { toast } from "sonner"
 import { useI18n } from "@/lib/i18n"
@@ -87,6 +88,8 @@ export default function MeusVeiculosPage() {
           </div>
         </div>
       )}
+
+      <LinkedVehicles />
 
       {vehicles.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-6 rounded-xl border border-border bg-card py-24">

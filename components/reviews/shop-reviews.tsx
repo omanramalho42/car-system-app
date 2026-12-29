@@ -18,7 +18,7 @@ export async function ShopReviews({ shopId }: { shopId: string }) {
   ])
 
   return (
-    <section id="avaliacoes" className="mt-12 scroll-mt-20">
+    <section id="avaliacoes" className="mt-4 scroll-mt-20">
       <h2 className="mb-4 text-xl font-bold text-foreground">{t("Avaliações")}</h2>
 
       {visits.length > 0 && (

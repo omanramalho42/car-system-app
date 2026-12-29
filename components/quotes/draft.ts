@@ -15,6 +15,8 @@ export interface DraftItem {
   suppliedBy: "shop" | "customer"
 }
 
+export const toPriceText = (cents: number) => (cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })
+
 export const toDraft = (item: QuoteItemContent): DraftItem => ({
   key: crypto.randomUUID(),
   kind: item.kind,
@@ -24,10 +26,7 @@ export const toDraft = (item: QuoteItemContent): DraftItem => ({
   brand: item.brand ?? "",
   partCode: item.partCode ?? "",
   quantity: String(item.quantity),
-  price:
-    item.unitPriceCents === null
-      ? ""
-      : (item.unitPriceCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }),
+  price: item.unitPriceCents === null ? "" : toPriceText(item.unitPriceCents),
   suppliedBy: item.suppliedBy,
 })
 

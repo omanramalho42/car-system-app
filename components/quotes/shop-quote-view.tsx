@@ -18,11 +18,14 @@ export function ShopQuoteView({
   quote,
   visit,
   templates,
+  partPrices,
 }: {
   shop: { id: string; name: string; specialties: string[] }
   quote: ShopQuote
   visit: QuoteVisit | null
   templates: ShopQuoteTemplate[]
+  /** Pesquisa de preço de peças ligada neste ambiente. */
+  partPrices: boolean
 }) {
   const { t, locale } = useI18n()
   const editable = quote.status === "requested" || quote.status === "sent" || quote.status === "declined"
@@ -37,7 +40,7 @@ export function ShopQuoteView({
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <Button asChild variant="ghost" size="sm" className="-ms-3 self-start">
         <Link href={`/minha-loja/${shop.id}/orcamentos`}>
           <ArrowLeft className="rtl:rotate-180" />
@@ -45,9 +48,9 @@ export function ShopQuoteView({
         </Link>
       </Button>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">
+        <h2 className="min-w-0 break-words text-xl font-bold text-foreground">
           {t("Pedido de {name}", { name: quote.customer.name })}
-        </h1>
+        </h2>
         <QuoteStatus quote={quote} viewer="shop" />
       </div>
       <RequestSummary quote={quote} />
@@ -71,7 +74,7 @@ export function ShopQuoteView({
         </Button>
       )}
       {editable && (
-        <QuoteEditor shopId={shop.id} shopSpecialties={shop.specialties} quote={quote} templates={templates} />
+        <QuoteEditor shopId={shop.id} shopSpecialties={shop.specialties} quote={quote} templates={templates} partPrices={partPrices} />
       )}
       {quote.status === "approved" && <QuoteDocument quote={quote} />}
     </div>
