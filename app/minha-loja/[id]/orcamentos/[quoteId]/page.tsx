@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { ShopQuoteView } from "@/components/quotes/shop-quote-view"
 import { getI18n } from "@/lib/i18n/server"
 import { getShopQuote, listQuoteTemplates } from "@/lib/quotes/queries"
+import { getQuoteVisit } from "@/lib/reviews/queries"
 import { requireOwnedShop } from "@/lib/shops/access"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,10 +16,12 @@ export default async function ShopQuotePage({ params }: { params: Promise<{ id: 
   const shop = await requireOwnedShop(id)
   const [quote, templates] = await Promise.all([getShopQuote(shop.id, quoteId), listQuoteTemplates(shop.id)])
   if (!quote) notFound()
+  const visit = await getQuoteVisit(quote.id)
   return (
     <ShopQuoteView
       shop={{ id: shop.id, name: shop.name, specialties: shop.specialties.map((s) => s.specialty) }}
       quote={quote}
+      visit={visit}
       templates={templates}
     />
   )

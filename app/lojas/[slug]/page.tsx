@@ -3,11 +3,13 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
+import { ShopReviews } from "@/components/reviews/shop-reviews"
 import { ShopView } from "@/components/shops/shop-view"
 import { ShopsUnavailable } from "@/components/shops/shops-unavailable"
 import { Button } from "@/components/ui/button"
 import { isDatabaseConfigured } from "@/lib/db"
 import { getI18n } from "@/lib/i18n/server"
+import { getShopRating } from "@/lib/reviews/queries"
 import { getPublicShop } from "@/lib/shops/queries"
 import { specialtyLabel } from "@/lib/shops/specialties"
 
@@ -28,7 +30,7 @@ export default async function ShopPage({ params }: Props) {
   if (!isDatabaseConfigured()) return <ShopsUnavailable />
   const shop = await loadShop((await params).slug)
   if (!shop) notFound()
-  const { t } = await getI18n()
+  const [{ t }, rating] = await Promise.all([getI18n(), getShopRating(shop.id)])
 
   return (
     <>
@@ -42,7 +44,11 @@ export default async function ShopPage({ params }: Props) {
       </div>
       {/* Itens escondidos não podem ir para o navegador de quem visita. */}
       <div className="grid min-h-[calc(100dvh-7rem)]">
-        <ShopView shop={{ ...shop, items: shop.items.filter((item) => item.active) }} />
+        <ShopView
+          shop={{ ...shop, items: shop.items.filter((item) => item.active) }}
+          rating={rating}
+          reviews={<ShopReviews shopId={shop.id} />}
+        />
       </div>
     </>
   )

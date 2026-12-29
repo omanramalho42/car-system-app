@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { BadgeCheck, ClipboardList, MessageCircle, Navigation, Phone } from "lucide-react"
+import { RatingSummary } from "@/components/reviews/stars"
 import { Button } from "@/components/ui/button"
 import { formatDay } from "@/lib/dates"
 import { useI18n } from "@/lib/i18n"
@@ -14,22 +15,38 @@ import { backgroundStyle, themeColors, type ShopTheme } from "@/lib/shops/theme"
 import { cn } from "@/lib/utils"
 import { ShopCatalog } from "./shop-catalog"
 
+type Rating = { average: number | null; total: number }
+
 /**
  * Página pública da loja, também usada como prévia na personalização. As quebras seguem a largura do
  * contêiner, e não a da tela, para a prévia de celular mostrar o mesmo que um celular.
  */
-export function ShopView({ shop, theme = shop.theme }: { shop: ShopWithCatalog; theme?: ShopTheme }) {
+export function ShopView({
+  shop,
+  theme = shop.theme,
+  rating,
+  reviews,
+}: {
+  shop: ShopWithCatalog
+  theme?: ShopTheme
+  /** Nota e avaliações só existem na página pública; a prévia fica sem elas. */
+  rating?: Rating
+  reviews?: React.ReactNode
+}) {
   const items = shop.items.filter((item) => item.active)
   const photos = items.flatMap((item) => item.media.filter((m) => m.kind === "image").map((m) => m.url))
   const colors = themeColors(theme)
   const catalog = (
-    <ShopCatalog
-      items={items}
-      shopName={shop.name}
-      shopSlug={shop.slug}
-      whatsapp={shop.whatsapp}
-      colors={colors}
-    />
+    <>
+      <ShopCatalog
+        items={items}
+        shopName={shop.name}
+        shopSlug={shop.slug}
+        whatsapp={shop.whatsapp}
+        colors={colors}
+      />
+      {reviews}
+    </>
   )
 
   return (
@@ -44,7 +61,7 @@ export function ShopView({ shop, theme = shop.theme }: { shop: ShopWithCatalog; 
           <div className="mx-auto max-w-6xl px-4 pb-12 @5xl:px-6">
             <div className="relative -mt-10 mb-8 flex flex-col gap-4 @3xl:-mt-14 @3xl:flex-row @3xl:items-end">
               <Logo shop={shop} theme={theme} className="size-24 @3xl:size-32" />
-              <Heading shop={shop} />
+              <Heading shop={shop} rating={rating} />
             </div>
             <Columns shop={shop}>{catalog}</Columns>
           </div>
@@ -55,7 +72,7 @@ export function ShopView({ shop, theme = shop.theme }: { shop: ShopWithCatalog; 
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 @4xl:grid-cols-[18rem_1fr] @5xl:px-6">
           <div className="flex min-w-0 flex-col gap-6">
             <Logo shop={shop} theme={theme} className="size-28" />
-            <Heading shop={shop} />
+            <Heading shop={shop} rating={rating} />
             <Contacts shop={shop} />
             <Details shop={shop} className="hidden @4xl:flex" />
           </div>
@@ -72,7 +89,7 @@ export function ShopView({ shop, theme = shop.theme }: { shop: ShopWithCatalog; 
         <div className="mx-auto max-w-6xl px-4 py-8 @5xl:px-6">
           <div className="mb-6 flex items-center gap-4">
             <Logo shop={shop} theme={theme} className="size-16 @3xl:size-20" />
-            <Heading shop={shop} />
+            <Heading shop={shop} rating={rating} />
           </div>
           <Mosaic urls={[...new Set([...(theme.coverUrl ? [theme.coverUrl] : []), ...photos])].slice(0, 5)} />
           <div className="mt-8">
@@ -128,7 +145,7 @@ function Logo({ shop, theme, className }: { shop: ShopWithCatalog; theme: ShopTh
   )
 }
 
-function Heading({ shop }: { shop: ShopWithCatalog }) {
+function Heading({ shop, rating }: { shop: ShopWithCatalog; rating?: Rating }) {
   const { t } = useI18n()
   return (
     <div className="min-w-0">
@@ -136,6 +153,11 @@ function Heading({ shop }: { shop: ShopWithCatalog }) {
       <p className="mt-1 text-sm text-muted-foreground @3xl:text-base">
         {shop.specialties.map((s) => t(specialtyLabel(s.specialty))).join(", ")}
       </p>
+      {rating && rating.average !== null && (
+        <a href="#avaliacoes" className="mt-1 inline-block hover:underline">
+          <RatingSummary average={rating.average} total={rating.total} />
+        </a>
+      )}
     </div>
   )
 }

@@ -14,6 +14,7 @@ import {
   Settings,
   FileText,
   Store,
+  UsersRound,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
@@ -28,6 +29,7 @@ const navItems = [
   { href: "/", label: msg("Explorar"), icon: Search },
   { href: "/meus-veiculos", label: msg("Meus Veículos"), icon: Heart },
   { href: "/lojas", label: msg("Lojas"), icon: Store },
+  { href: "/comunidade", label: msg("Comunidade"), icon: UsersRound },
   { href: "/manutencao", label: msg("Manutenção"), icon: Wrench },
   { href: "/alertas", label: msg("Alertas"), icon: Bell },
   { href: "/relatorios", label: msg("Relatórios"), icon: FileText },
@@ -71,7 +73,8 @@ export function AppHeader() {
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                <Icon className="h-4 w-4" />
+                {/* Entre xl e 2xl, os textos só cabem sem os ícones. */}
+                <Icon className="h-4 w-4 xl:max-2xl:hidden" />
                 {t(item.label)}
                 {item.href === "/alertas" && alertCount > 0 && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">

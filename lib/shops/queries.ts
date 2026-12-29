@@ -76,6 +76,12 @@ export async function searchShops({ query, specialty, near }: ShopSearch) {
       lat: shops.lat,
       lng: shops.lng,
       distanceKm: distance,
+      rating: sql<number | null>`(
+        select avg(sr.rating)::float8 from shop_reviews sr where sr.shop_id = ${shopId} and sr.hidden_at is null
+      )`,
+      reviewCount: sql<number>`(
+        select count(*)::int from shop_reviews sr where sr.shop_id = ${shopId} and sr.hidden_at is null
+      )`,
       specialties: sql<string[]>`array(
         select ss.specialty from shop_specialties ss where ss.shop_id = ${shopId} order by ss.specialty
       )`,

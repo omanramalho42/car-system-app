@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Car, ClipboardList, FileText, LayoutGrid, Palette, Settings2, Users, Wrench } from "lucide-react"
+import { Car, ClipboardList, FileText, LayoutGrid, Palette, Settings2, Star, Users, Wrench } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { msg, useI18n } from "@/lib/i18n"
 import type { ShopAccess } from "@/lib/shops/queries"
@@ -13,6 +13,7 @@ const sections = [
   { path: "", label: msg("Catálogo"), icon: LayoutGrid },
   { path: "/tarefas", label: msg("Tarefas"), icon: ClipboardList, operator: true },
   { path: "/orcamentos", label: msg("Orçamentos"), icon: FileText },
+  { path: "/avaliacoes", label: msg("Avaliações"), icon: Star },
   { path: "/veiculos", label: msg("Veículos"), icon: Car },
   { path: "/equipe", label: msg("Equipe"), icon: Users },
   { path: "/equipamentos", label: msg("Equipamentos"), icon: Wrench, operator: true },
