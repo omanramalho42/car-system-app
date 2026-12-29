@@ -181,17 +181,21 @@ function Preview({ width, children }: { width: number; children: React.ReactNode
     return () => observer.disconnect()
   }, [])
 
+  const zoom = Math.min(1, (available - 2) / width)
+  // Dentro do zoom, a altura da tela precisa crescer para o fundo cobrir a prévia inteira.
+  const page = { width, zoom, "--view-height": `calc(70dvh / ${zoom})` } as React.CSSProperties
+
   return (
     <div ref={frame}>
       <div
         tabIndex={0}
         role="region"
         aria-label={t("Prévia")}
-        className="mx-auto h-[70dvh] max-w-full overflow-y-auto overflow-x-hidden rounded-xl border border-border"
+        className="mx-auto grid h-[70dvh] max-w-full overflow-y-auto overflow-x-hidden rounded-xl border border-border"
         style={{ width }}
       >
         {available > 0 && (
-          <div inert style={{ width, zoom: Math.min(1, (available - 2) / width) }}>
+          <div inert className="grid" style={page}>
             {children}
           </div>
         )}

@@ -5,6 +5,7 @@ import { PublishButton } from "@/components/shops/publish-button"
 import { ShopNav } from "@/components/shops/shop-nav"
 import { Button } from "@/components/ui/button"
 import { getI18n } from "@/lib/i18n/server"
+import { countNewQuotes } from "@/lib/quotes/queries"
 import { requireMember } from "@/lib/shops/access"
 import { formatCnpj } from "@/lib/shops/cnpj"
 
@@ -18,7 +19,7 @@ export default async function ShopPanelLayout({
   children: React.ReactNode
 }) {
   const { shop, role } = await requireMember((await params).id)
-  const { t } = await getI18n()
+  const [{ t }, newQuotes] = await Promise.all([getI18n(), role === "owner" ? countNewQuotes(shop.id) : 0])
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 lg:px-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -44,7 +45,7 @@ export default async function ShopPanelLayout({
           </div>
         )}
       </div>
-      <ShopNav shopId={shop.id} role={role} />
+      <ShopNav shopId={shop.id} role={role} newQuotes={newQuotes} />
       {children}
     </div>
   )

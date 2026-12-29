@@ -1,6 +1,7 @@
 "use client"
 
-import { BadgeCheck, MessageCircle, Navigation, Phone } from "lucide-react"
+import Link from "next/link"
+import { BadgeCheck, ClipboardList, MessageCircle, Navigation, Phone } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatDay } from "@/lib/dates"
 import { useI18n } from "@/lib/i18n"
@@ -21,12 +22,20 @@ export function ShopView({ shop, theme = shop.theme }: { shop: ShopWithCatalog; 
   const items = shop.items.filter((item) => item.active)
   const photos = items.flatMap((item) => item.media.filter((m) => m.kind === "image").map((m) => m.url))
   const colors = themeColors(theme)
-  const catalog = <ShopCatalog items={items} shopName={shop.name} whatsapp={shop.whatsapp} colors={colors} />
+  const catalog = (
+    <ShopCatalog
+      items={items}
+      shopName={shop.name}
+      shopSlug={shop.slug}
+      whatsapp={shop.whatsapp}
+      colors={colors}
+    />
+  )
 
   return (
     <div className="@container relative isolate min-h-full bg-background text-foreground" style={colors}>
       <div aria-hidden className="absolute inset-0 -z-10">
-        <div className="sticky top-0 h-dvh max-h-full" style={backgroundStyle(theme)} />
+        <div className="sticky top-0 h-[var(--view-height,100dvh)] max-h-full" style={backgroundStyle(theme)} />
       </div>
 
       {theme.layout === "cover" && (
@@ -37,29 +46,25 @@ export function ShopView({ shop, theme = shop.theme }: { shop: ShopWithCatalog; 
               <Logo shop={shop} theme={theme} className="size-24 @3xl:size-32" />
               <Heading shop={shop} />
             </div>
-            <div className="grid gap-8 @5xl:grid-cols-[1fr_19rem]">
-              <div className="flex min-w-0 flex-col gap-8">
-                <Description shop={shop} />
-                {catalog}
-              </div>
-              <Info shop={shop} />
-            </div>
+            <Columns shop={shop}>{catalog}</Columns>
           </div>
         </>
       )}
 
       {theme.layout === "side" && (
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 @4xl:grid-cols-[18rem_1fr] @5xl:px-6">
-          <div className="flex flex-col gap-6 @4xl:sticky @4xl:top-24 @4xl:self-start">
+          <div className="flex min-w-0 flex-col gap-6">
             <Logo shop={shop} theme={theme} className="size-28" />
             <Heading shop={shop} />
-            <Info shop={shop} />
+            <Contacts shop={shop} />
+            <Details shop={shop} className="hidden @4xl:flex" />
           </div>
           <div className="flex min-w-0 flex-col gap-8">
             {theme.coverUrl && <Cover url={theme.coverUrl} className="aspect-[16/9] w-full rounded-2xl @4xl:aspect-[21/9]" />}
             <Description shop={shop} />
             {catalog}
           </div>
+          <Details shop={shop} className="@4xl:hidden" />
         </div>
       )}
 
@@ -70,15 +75,28 @@ export function ShopView({ shop, theme = shop.theme }: { shop: ShopWithCatalog; 
             <Heading shop={shop} />
           </div>
           <Mosaic urls={[...new Set([...(theme.coverUrl ? [theme.coverUrl] : []), ...photos])].slice(0, 5)} />
-          <div className="mt-8 grid gap-8 @5xl:grid-cols-[1fr_19rem]">
-            <div className="flex min-w-0 flex-col gap-8">
-              <Description shop={shop} />
-              {catalog}
-            </div>
-            <Info shop={shop} />
+          <div className="mt-8">
+            <Columns shop={shop}>{catalog}</Columns>
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/** Em telas estreitas os contatos sobem para antes do catálogo, e o endereço e o horário vão para o fim. */
+function Columns({ shop, children }: { shop: ShopWithCatalog; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-8 @5xl:grid-cols-[1fr_19rem]">
+      <div className="flex min-w-0 flex-col gap-8">
+        <Description shop={shop} />
+        <Contacts shop={shop} className="@5xl:hidden" />
+        {children}
+      </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        <Contacts shop={shop} className="hidden @5xl:flex" />
+        <Details shop={shop} />
+      </div>
     </div>
   )
 }
@@ -159,14 +177,18 @@ function Mosaic({ urls }: { urls: string[] }) {
   )
 }
 
-function Info({ shop }: { shop: ShopWithCatalog }) {
-  const { t, locale } = useI18n()
-  const address = [`${shop.street}, ${shop.number}`, shop.complement, shop.district].filter(Boolean).join(", ")
+function Contacts({ shop, className }: { shop: ShopWithCatalog; className?: string }) {
+  const { t } = useI18n()
   return (
-    <aside className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-col gap-2">
+      <div className={cn("flex flex-col gap-2", className)}>
+        <Button asChild size="lg">
+          <Link href={`/lojas/${shop.slug}/orcamento`}>
+            <ClipboardList />
+            {t("Pedir orçamento")}
+          </Link>
+        </Button>
         {shop.whatsapp && (
-          <Button asChild size="lg">
+          <Button asChild size="lg" variant="secondary">
             <a href={`https://wa.me/55${shop.whatsapp}`} target="_blank" rel="noopener noreferrer">
               <MessageCircle />
               {t("Chamar no WhatsApp")}
@@ -190,6 +212,14 @@ function Info({ shop }: { shop: ShopWithCatalog }) {
           </a>
         </Button>
       </div>
+  )
+}
+
+function Details({ shop, className }: { shop: ShopWithCatalog; className?: string }) {
+  const { t, locale } = useI18n()
+  const address = [`${shop.street}, ${shop.number}`, shop.complement, shop.district].filter(Boolean).join(", ")
+  return (
+    <aside className={cn("flex min-w-0 flex-col gap-6", className)}>
       <section>
         <h2 className="mb-2 font-bold">{t("Endereço")}</h2>
         <address className="break-words text-sm not-italic leading-relaxed text-muted-foreground">

@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { Clock, MessageCircle, Play, ShieldCheck } from "lucide-react"
+import Link from "next/link"
+import { ClipboardList, Clock, MessageCircle, Play, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { msg, useI18n } from "@/lib/i18n"
@@ -18,11 +19,13 @@ const sections = [
 export function ShopCatalog({
   items,
   shopName,
+  shopSlug,
   whatsapp,
   colors,
 }: {
   items: CatalogItem[]
   shopName: string
+  shopSlug: string
   whatsapp: string | null
   /** A janela do item abre fora da página da loja, então recebe as cores do tema à parte. */
   colors: React.CSSProperties
@@ -94,20 +97,28 @@ export function ShopCatalog({
                   </p>
                 )}
               </div>
-              {whatsapp && (
+              <div className="flex flex-wrap gap-2">
+                {whatsapp && (
+                  <Button asChild variant="secondary">
+                    <a
+                      href={`https://wa.me/55${whatsapp}?text=${encodeURIComponent(
+                        t("Olá, {shop}! Vi \"{item}\" no AutoGest e quero saber mais.", { shop: shopName, item: open.name })
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle />
+                      {t("Perguntar no WhatsApp")}
+                    </a>
+                  </Button>
+                )}
                 <Button asChild>
-                  <a
-                    href={`https://wa.me/55${whatsapp}?text=${encodeURIComponent(
-                      t("Olá, {shop}! Vi \"{item}\" no AutoGest e quero saber mais.", { shop: shopName, item: open.name })
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <MessageCircle />
-                    {t("Perguntar no WhatsApp")}
-                  </a>
+                  <Link href={`/lojas/${shopSlug}/orcamento?item=${open.id}`}>
+                    <ClipboardList />
+                    {t("Pedir orçamento")}
+                  </Link>
                 </Button>
-              )}
+              </div>
             </div>
           </DialogContent>
         )}

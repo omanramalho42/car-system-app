@@ -41,7 +41,9 @@ export default async function ShopPage({ params }: Props) {
         </Button>
       </div>
       {/* Itens escondidos não podem ir para o navegador de quem visita. */}
-      <ShopView shop={{ ...shop, items: shop.items.filter((item) => item.active) }} />
+      <div className="grid min-h-[calc(100dvh-7rem)]">
+        <ShopView shop={{ ...shop, items: shop.items.filter((item) => item.active) }} />
+      </div>
     </>
   )
 }
