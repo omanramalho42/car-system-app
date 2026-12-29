@@ -2,15 +2,15 @@
 
 import { Component, useEffect, useRef, useState, type ReactNode } from "react"
 import dynamic from "next/dynamic"
-import { BellPlus, Check, Loader2, Minus, Plus, RotateCcw, ScanLine, Trash2, Wrench } from "lucide-react"
-import { toast } from "sonner"
+import { Check, Loader2, Minus, Palette, Pause, Play, Plus, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
-import { isAlertOverdue, vehicleStore, type PersonalVehicle } from "@/lib/vehicle-store"
-import { formatDate } from "@/lib/dates"
+import { vehicleStore, type PersonalVehicle } from "@/lib/vehicle-store"
+import { bodyTypes, DEFAULT_PAINT, guessBodyType, paintColors, type BodyType } from "./body-types"
 import type { CameraRequest, PieceRef } from "./car-scene"
-import { alertLevel, alertMatches, partInfo, pieceLabel, type Position } from "./parts"
-import { PieceAlertDialog } from "./piece-alert-dialog"
+import { isInternal, partInfo, systems, type SystemId } from "./parts"
+import { PhotoSpin } from "./photo-spin"
 
 const CarScene = dynamic(() => import("./car-scene"), {
   ssr: false,
@@ -22,7 +22,7 @@ const CarScene = dynamic(() => import("./car-scene"), {
   ),
 })
 
-/** Sem WebGL o modelo não abre, mas a lista de peças e os alertas continuam funcionando. */
+/** Sem WebGL o modelo não abre, mas a lista de peças e os registros continuam funcionando. */
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
@@ -38,11 +38,33 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
+/** Carroceria e cor: guardadas no veículo salvo ou só nesta visita, para quem está explorando. */
+export function useAppearance(vehicle: PersonalVehicle | null, modelName: string) {
+  const [local, setLocal] = useState<PersonalVehicle["appearance"]>({})
+  const current = vehicle ? vehicle.appearance : local
+  return {
+    bodyType: current?.bodyType ?? guessBodyType(modelName),
+    paint: current?.paint ?? DEFAULT_PAINT,
+    update: (next: NonNullable<PersonalVehicle["appearance"]>) =>
+      vehicle
+        ? vehicleStore.setAppearance(vehicle.makeId, vehicle.modelId, vehicle.year, next)
+        : setLocal((previous) => ({ ...previous, ...next })),
+  }
+}
+
+type Mode = "outside" | "xray" | "photos"
+
 interface Props {
-  /** null quando o veículo ainda não foi adicionado: dá para explorar, mas não criar alertas. */
+  /** null quando o veículo ainda não foi adicionado. */
   vehicle: PersonalVehicle | null
-  selectedPart: string | null
-  onSelectPart: (part: string | null) => void
+  name: string
+  appearance: ReturnType<typeof useAppearance>
+  selected: PieceRef | null
+  onSelect: (piece: PieceRef | null) => void
+  /** Sistema em destaque. Escolher um sistema interno liga o raio-X. */
+  system?: SystemId | null
+  onSystemChange?: (system: SystemId | null) => void
+  className?: string
 }
 
 const legend = [
@@ -51,178 +73,272 @@ const legend = [
   { label: "Crítico ou atrasado", className: "bg-[#e0342b]" },
 ]
 
-export function CarInspector({ vehicle, selectedPart, onSelectPart }: Props) {
-  const [picked, setPicked] = useState<PieceRef | null>(null)
-  const [xray, setXray] = useState(false)
+export function CarInspector({
+  vehicle,
+  name,
+  appearance,
+  selected,
+  onSelect,
+  system = null,
+  onSystemChange,
+  className,
+}: Props) {
+  const [mode, setMode] = useState<Mode>(() =>
+    (selected && isInternal(selected.part)) || (system && system !== "body") ? "xray" : "outside"
+  )
   const [hoodOpen, setHoodOpen] = useState(false)
+  const [trunkOpen, setTrunkOpen] = useState(false)
   const [cameraRequest, setCameraRequest] = useState<CameraRequest | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [angle, setAngle] = useState(134)
+  const [spinning, setSpinning] = useState(false)
   const pickedInScene = useRef(false)
-
-  // A posição só vale enquanto a peça clicada no modelo ainda é a selecionada na tela.
-  const position: Position | undefined = picked?.part === selectedPart ? picked?.position : undefined
-  const selected = selectedPart && partInfo[selectedPart] ? { part: selectedPart, position } : null
+  const systemBar = useRef<HTMLDivElement>(null)
 
   const moveCamera = (request: Omit<CameraRequest, "id">) =>
     setCameraRequest((previous) => ({ ...request, id: (previous?.id ?? 0) + 1 }))
 
+  const selectedPart = selected?.part
   useEffect(() => {
     const fromScene = pickedInScene.current
     pickedInScene.current = false
-    if (!selectedPart) return
-    if (selectedPart === "engine") setHoodOpen(true)
+    if (!selectedPart || !partInfo[selectedPart]) return
+    if (isInternal(selectedPart)) setMode("xray")
+    else setMode((m) => (m === "photos" ? "outside" : m))
     if (!fromScene) {
-      setPicked(null)
+      setSpinning(false)
       moveCamera({ type: "focus", part: selectedPart })
     }
   }, [selectedPart])
 
+  useEffect(() => {
+    if (system) setMode(system === "body" ? "outside" : "xray")
+  }, [system])
+
+  // O sistema em destaque pode estar fora da área visível da barra.
+  useEffect(() => {
+    const bar = systemBar.current
+    const active = bar?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (bar && active) bar.scrollTo({ left: active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2 })
+  }, [system, mode])
+
   const handlePick = (piece: PieceRef) => {
-    if (selected?.part === piece.part && selected.position === piece.position) {
-      setPicked(null)
-      onSelectPart(null)
-      return
-    }
-    // Trocar só a posição não muda selectedPart, então o efeito acima não roda.
+    if (selected?.part === piece.part && selected.position === piece.position) return onSelect(null)
+    // Trocar só a posição não muda a peça, então o efeito acima não roda.
     pickedInScene.current = piece.part !== selectedPart
-    setPicked(piece)
-    onSelectPart(piece.part)
+    onSelect(piece)
   }
 
-  const alerts = vehicle?.alerts ?? []
-  const pieceAlerts = selected
-    ? alerts.filter((a) => !a.completed && alertMatches(a, selected.part, selected.position))
-    : []
+  const modes: { id: Mode; label: string }[] = [
+    { id: "outside", label: "Exterior" },
+    { id: "xray", label: "Raio-X" },
+    ...(vehicle ? [{ id: "photos" as const, label: "Fotos 360" }] : []),
+  ]
 
   return (
-    <section aria-label="Inspeção de peças em 3D" className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border p-3 sm:px-4">
-        <h3 className="mr-auto w-full text-sm font-bold text-foreground sm:w-auto">Inspeção de peças</h3>
-        <Button
-          variant={xray ? "default" : "outline"}
-          size="sm"
-          aria-pressed={xray}
-          onClick={() => setXray(!xray)}
+    <section
+      aria-label="Modelo do veículo"
+      className={cn("relative flex flex-col overflow-hidden rounded-2xl border border-border bg-[#0b0c0f]", className)}
+    >
+      <div className="absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Modo de visualização"
+          className="flex rounded-full bg-black/60 p-1 ring-1 ring-white/10 backdrop-blur"
         >
-          <ScanLine className="h-4 w-4" />
-          Raio-X
-        </Button>
-        <Button
-          variant={hoodOpen ? "default" : "outline"}
-          size="sm"
-          aria-pressed={hoodOpen}
-          onClick={() => setHoodOpen(!hoodOpen)}
-        >
-          <Wrench className="h-4 w-4" />
-          {hoodOpen ? "Fechar capô" : "Abrir capô"}
-        </Button>
-      </div>
-
-      <div className="relative h-[300px] bg-[radial-gradient(ellipse_at_50%_70%,oklch(0.42_0.01_240),oklch(0.17_0_0)_72%)] sm:h-[400px] lg:h-[460px]">
-        <SceneBoundary>
-          <CarScene
-            alerts={alerts}
-            selected={selected}
-            xray={xray}
-            hoodOpen={hoodOpen}
-            cameraRequest={cameraRequest}
-            onPick={handlePick}
-          />
-        </SceneBoundary>
-        <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
-          <Button variant="secondary" size="icon-sm" aria-label="Aproximar" onClick={() => moveCamera({ type: "zoom", factor: 0.8 })}>
-            <Plus className="h-4 w-4" />
-          </Button>
-          <Button variant="secondary" size="icon-sm" aria-label="Afastar" onClick={() => moveCamera({ type: "zoom", factor: 1.25 })}>
-            <Minus className="h-4 w-4" />
-          </Button>
-          <Button variant="secondary" size="icon-sm" aria-label="Voltar à visão inicial" onClick={() => moveCamera({ type: "reset" })}>
-            <RotateCcw className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-3 py-2 text-xs text-muted-foreground sm:px-4">
-        {legend.map((item) => (
-          <li key={item.label} className="flex items-center gap-1.5">
-            <span className={cn("h-2.5 w-2.5 rounded-full", item.className)} />
-            {item.label}
-          </li>
-        ))}
-      </ul>
-
-      <div className="border-t border-border p-3 sm:p-4" aria-live="polite">
-        {!selected ? (
-          <p className="text-sm text-muted-foreground">
-            Arraste para girar o carro e toque em uma peça para inspecionar.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-foreground">{pieceLabel(selected.part, selected.position)}</p>
-              {vehicle && (
-                <Button size="sm" onClick={() => setCreating(true)}>
-                  <BellPlus className="h-4 w-4" />
-                  Criar alerta
-                </Button>
+          {modes.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={mode === item.id}
+              onClick={() => {
+                setMode(item.id)
+                if (item.id !== "xray") onSystemChange?.(null)
+              }}
+              className={cn(
+                "h-9 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                mode === item.id ? "bg-white/15 text-white" : "text-white/60 hover:text-white"
               )}
-            </div>
-            {!vehicle ? (
-              <p className="text-sm text-muted-foreground">Adicione aos seus veículos para criar alertas nesta peça.</p>
-            ) : pieceAlerts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum alerta pendente nesta peça.</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {pieceAlerts.map((alert) => (
-                  <li key={alert.id} className="flex items-center gap-3 rounded-lg bg-secondary p-3">
-                    <span
-                      className={cn(
-                        "h-2.5 w-2.5 shrink-0 rounded-full",
-                        alertLevel(alert) === "critical" ? "bg-[#e0342b]" : "bg-[#f0a51e]"
-                      )}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground">{alert.title}</p>
-                      {alert.description && <p className="text-xs text-muted-foreground">{alert.description}</p>}
-                      <p className="text-xs text-muted-foreground">
-                        {pieceLabel(selected.part, alert.partPosition as Position | undefined)}, até{" "}
-                        {formatDate(alert.dueDate)}
-                        {isAlertOverdue(alert) && " (atrasado)"}
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        vehicleStore.toggleAlert(vehicle.makeId, vehicle.modelId, vehicle.year, alert.id)
-                        toast.success("Alerta concluído!")
-                      }}
-                    >
-                      <Check className="h-4 w-4" />
-                      Concluir
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Remover alerta ${alert.title}`}
-                      onClick={() => {
-                        vehicleStore.removeAlert(vehicle.makeId, vehicle.modelId, vehicle.year, alert.id)
-                        toast.success("Alerta removido")
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {mode !== "photos" && <AppearancePicker appearance={appearance} />}
+      </div>
+
+      <div className="h-[340px] sm:h-[440px] lg:h-[500px]">
+        {mode === "photos" && vehicle ? (
+          <div className="h-full pt-14">
+            <PhotoSpin vehicle={vehicle} name={name} />
           </div>
+        ) : (
+          <SceneBoundary>
+            <CarScene
+              alerts={vehicle?.alerts ?? []}
+              selected={selected}
+              bodyType={appearance.bodyType}
+              paint={appearance.paint}
+              xray={mode === "xray"}
+              system={mode === "xray" ? system : null}
+              hoodOpen={hoodOpen}
+              trunkOpen={trunkOpen}
+              onToggleHood={() => setHoodOpen((open) => !open)}
+              onToggleTrunk={() => setTrunkOpen((open) => !open)}
+              cameraRequest={cameraRequest}
+              onPick={handlePick}
+              onTurn={setAngle}
+              spinning={spinning}
+              onSpinStop={() => setSpinning(false)}
+            />
+          </SceneBoundary>
         )}
       </div>
 
-      {vehicle && selected && creating && (
-        <PieceAlertDialog vehicle={vehicle} piece={selected} onClose={() => setCreating(false)} />
+      {mode !== "photos" && (
+        <div className="flex items-center gap-2 border-t border-white/10 p-3">
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            aria-label={spinning ? "Parar o giro" : "Girar sozinho"}
+            onClick={() => setSpinning(!spinning)}
+          >
+            {spinning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          </Button>
+          <input
+            type="range"
+            min={0}
+            max={359}
+            value={angle}
+            aria-label="Girar o carro"
+            aria-valuetext={`${angle} graus`}
+            onChange={(e) => {
+              const next = Number(e.target.value)
+              setSpinning(false)
+              setAngle(next)
+              moveCamera({ type: "turn", angle: next })
+            }}
+            className="h-6 min-w-0 flex-1 accent-primary"
+          />
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            aria-label="Afastar"
+            onClick={() => moveCamera({ type: "zoom", factor: 1.25 })}
+          >
+            <Minus className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            aria-label="Aproximar"
+            onClick={() => moveCamera({ type: "zoom", factor: 0.8 })}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            aria-label="Voltar à visão inicial"
+            onClick={() => moveCamera({ type: "reset" })}
+          >
+            <RotateCcw className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
+      {mode === "xray" && onSystemChange && (
+        <div
+          role="group"
+          aria-label="Sistema em destaque"
+          ref={systemBar}
+          className="relative flex gap-1.5 overflow-x-auto border-t border-white/10 p-3 [scrollbar-width:none]"
+        >
+          {[{ id: null, label: "Todos", icon: null }, ...systems.filter((s) => s.id !== "body")].map(
+            ({ id, label, icon: Icon }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={system === id}
+                onClick={() => onSystemChange(id)}
+                className={cn(
+                  "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  system === id ? "bg-primary text-primary-foreground" : "bg-white/5 text-white/70 hover:text-white"
+                )}
+              >
+                {Icon && <Icon className="h-4 w-4" />}
+                {label}
+              </button>
+            )
+          )}
+        </div>
+      )}
+
+      {mode !== "photos" && onSystemChange && (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 px-4 py-2.5 text-xs text-muted-foreground">
+          {legend.map((item) => (
+            <li key={item.label} className="flex items-center gap-1.5">
+              <span className={cn("h-2.5 w-2.5 rounded-full", item.className)} />
+              {item.label}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
+  )
+}
+
+function AppearancePicker({ appearance }: { appearance: Props["appearance"] }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="flex h-11 items-center gap-2 rounded-full bg-black/60 px-3.5 text-sm font-medium text-white ring-1 ring-white/10 backdrop-blur transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span className="h-4 w-4 rounded-full ring-1 ring-white/40" style={{ background: appearance.paint }} />
+          <span className="hidden sm:inline">{bodyTypes[appearance.bodyType].label}</span>
+          <Palette className="h-4 w-4 text-white/60 sm:hidden" />
+          <span className="sr-only">Mudar carroceria e cor</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72">
+        <p className="mb-2 text-sm font-semibold">Carroceria</p>
+        <div className="grid grid-cols-2 gap-2">
+          {(Object.keys(bodyTypes) as BodyType[]).map((type) => (
+            <Button
+              key={type}
+              variant={appearance.bodyType === type ? "default" : "secondary"}
+              size="sm"
+              aria-pressed={appearance.bodyType === type}
+              onClick={() => appearance.update({ bodyType: type })}
+            >
+              {bodyTypes[type].label}
+            </Button>
+          ))}
+        </div>
+        <p className="mb-2 mt-4 text-sm font-semibold">Cor</p>
+        <div className="flex flex-wrap gap-2">
+          {paintColors.map((color) => {
+            const active = appearance.paint === color.value
+            return (
+              <button
+                key={color.value}
+                type="button"
+                aria-label={color.label}
+                aria-pressed={active}
+                onClick={() => appearance.update({ paint: color.value })}
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-full ring-1 ring-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  active && "ring-2 ring-primary"
+                )}
+                style={{ background: color.value }}
+              >
+                {active && <Check className="h-4 w-4 text-white mix-blend-difference" />}
+              </button>
+            )
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

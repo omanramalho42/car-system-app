@@ -6,9 +6,12 @@ import type { PersonalVehicle, FuelRecord, Invoice, Note, Alert } from "@/lib/ve
 import { vehicleStore, usePersonalVehicles, isAlertOverdue } from "@/lib/vehicle-store"
 import { formatDate, localToday } from "@/lib/dates"
 import { averageConsumption, formatConsumption } from "@/lib/fuel"
-import { CarInspector } from "@/components/car-inspector"
-import { pieceLabel, type Position } from "@/components/car-inspector/parts"
-import { VehicleOverview, type RecordTab } from "@/components/vehicle-overview"
+import { CarInspector, useAppearance } from "@/components/car-inspector"
+import type { PieceRef } from "@/components/car-inspector/car-scene"
+import { partInfo, pieceLabel, type Position, type SystemId } from "@/components/car-inspector/parts"
+import { MaintenanceDialog } from "@/components/maintenance-dialog"
+import { PartDetail, PartIssues, PartList } from "@/components/vehicle-parts"
+import { currentMileage, VehicleOverview, type RecordTab } from "@/components/vehicle-overview"
 import { VehicleImage } from "@/components/vehicle-image"
 import { getListHref } from "@/lib/list-location"
 import { VehicleManual } from "@/components/vehicle-manual/vehicle-manual"
@@ -16,7 +19,6 @@ import { toast } from "sonner"
 import {
   ArrowLeft,
   BookOpen,
-  ChevronLeft,
   LayoutDashboard,
   Heart,
   StickyNote,
@@ -26,23 +28,13 @@ import {
   Plus,
   Trash2,
   Clock,
-  Eye,
   AlertTriangle,
-  CircleDot,
-  ImagePlus,
   Settings,
-  Shield,
-  Lightbulb,
-  Square,
-  Disc,
-  Wind,
-  Cog,
   Car,
   X,
   Pencil,
   Check,
-  Info,
-  Paperclip,
+  Wrench,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -90,42 +82,6 @@ interface Props {
   isPersonal: boolean
 }
 
-const partDescriptions: Record<string, string> = {
-  front: "A frente do veículo inclui o para-choque dianteiro, grade e carenagem. Protege o motor e componentes internos contra impactos frontais. Inspecione regularmente por trincas ou desalinhamentos.",
-  hood: "O capô protege o compartimento do motor e seus componentes contra água, sujeira e detritos. Verifique regularmente o amortecedor do capô e a trava de segurança.",
-  engine: "O motor é o coração do veículo, responsável por converter combustível em energia mecânica. Manutenção regular de óleo, filtros e correia é essencial para a longevidade.",
-  headlights: "Os faróis proporcionam visibilidade durante a noite e condições adversas. Verifique regularmente o alinhamento, lâmpadas queimadas e lentes opacas ou amareladas.",
-  windshield: "O para-brisa protege contra vento, chuva e detritos. Trincas pequenas podem se expandir rapidamente. Mantenha as palhetas do limpador em bom estado.",
-  doors: "As portas fornecem acesso ao veículo e proteção lateral. Verifique fechaduras, dobradiças, vedação de borracha e funcionamento dos vidros elétricos.",
-  tires: "Os pneus são o único ponto de contato do veículo com o solo. Calibragem correta, profundidade do sulco e alinhamento são críticos para segurança e economia de combustível.",
-  chassis: "O chassi é a estrutura base do veículo. Suporta todos os componentes mecânicos e a carroceria. Inspecione por corrosão, trincas ou danos estruturais.",
-  rear: "A traseira inclui para-choque traseiro, lanternas e porta-malas. Verifique as luzes de freio, ré e seta regularmente para garantir visibilidade.",
-  mirrors: "Os retrovisores são essenciais para a visibilidade lateral e traseira. Verifique ajuste, trincas no espelho e funcionamento do sistema elétrico de regulagem.",
-  bumpers: "Os para-choques absorvem impactos em colisões de baixa velocidade, protegendo a estrutura do veículo. Inspecione por deformações, trincas ou fixação solta.",
-  wheels: "As rodas suportam os pneus e transmitem força de tração. Verifique balanceamento, empenamento, trincas e aperto dos parafusos regularmente.",
-  trunk: "O porta-malas oferece espaço para carga. Verifique a vedação contra água, funcionamento da trava e estado do estepe e ferramentas de emergência.",
-  windows: "Os vidros laterais e traseiro proporcionam visibilidade e proteção. Verifique o funcionamento dos vidros elétricos, vedação e integridade do vidro.",
-  roof: "O teto protege a cabine e faz parte da estrutura do veículo. Verifique amassados, corrosão, infiltrações e a vedação do teto solar, se houver.",
-}
-
-const carParts = [
-  { id: "front", label: "Frente", icon: Car },
-  { id: "hood", label: "Capô", icon: Square },
-  { id: "engine", label: "Motor", icon: Cog },
-  { id: "headlights", label: "Faróis", icon: Lightbulb },
-  { id: "windshield", label: "Para-brisa", icon: Wind },
-  { id: "doors", label: "Portas", icon: Square },
-  { id: "tires", label: "Pneus", icon: Disc },
-  { id: "chassis", label: "Chassi", icon: Shield },
-  { id: "rear", label: "Traseira", icon: Car },
-  { id: "mirrors", label: "Retrovisores", icon: Eye },
-  { id: "bumpers", label: "Para-choques", icon: Shield },
-  { id: "wheels", label: "Rodas", icon: CircleDot },
-  { id: "trunk", label: "Porta-malas", icon: Square },
-  { id: "windows", label: "Vidros", icon: Wind },
-  { id: "roof", label: "Teto", icon: Car },
-]
-
 type TabId = "overview" | "parts" | "manual" | RecordTab
 
 const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
@@ -138,18 +94,13 @@ const fuelLabels: Record<string, string> = {
   eletrico: "Elétrico",
 }
 
-const quickActions: { tab: RecordTab; label: string; icon: typeof Fuel }[] = [
-  { tab: "fuel", label: "Abastecimento", icon: Fuel },
-  { tab: "invoices", label: "Nota fiscal", icon: FileText },
-  { tab: "alerts", label: "Alerta", icon: Bell },
-  { tab: "notes", label: "Anotação", icon: StickyNote },
-]
-
 export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: Props) {
-  const [selectedPart, setSelectedPart] = useState<string | null>(null)
+  const [selected, setSelected] = useState<PieceRef | null>(null)
+  const [system, setSystem] = useState<SystemId | null>(null)
   const [activeTab, setActiveTab] = useState<TabId>("overview")
   // Aba cujo formulário deve abrir direto, a partir de uma ação rápida.
   const [creatingIn, setCreatingIn] = useState<RecordTab | null>(null)
+  const [addingMaintenance, setAddingMaintenance] = useState(false)
   const [manualQuery, setManualQuery] = useState("")
   const tabListRef = useRef<HTMLDivElement>(null)
   const vehicles = usePersonalVehicles()
@@ -157,28 +108,21 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
   const currentVehicle = isPersonal
     ? vehicles.find(
         (v) =>
-          v.makeId === vehicleData.makeId &&
-          v.modelId === vehicleData.modelId &&
-          v.year === vehicleData.year
+          v.makeId === vehicleData.makeId && v.modelId === vehicleData.modelId && v.year === vehicleData.year
       ) || personalVehicle
     : null
 
   const { makeId, modelId, year, makeName, modelName } = vehicleData
+  const name = `${makeName} ${modelName}`
+  const appearance = useAppearance(currentVehicle, modelName)
 
   const handleTogglePersonal = () => {
     if (isPersonal) {
       vehicleStore.removeVehicle(makeId, modelId, year)
-      toast.success(`${makeName} ${modelName} removido dos seus veículos`)
+      toast.success(`${name} removido dos seus veículos`)
     } else {
-      vehicleStore.addVehicle({
-        makeId,
-        makeName,
-        modelId,
-        modelName,
-        year,
-        vehicleType: "Passenger Car",
-      })
-      toast.success(`${makeName} ${modelName} adicionado aos seus veículos!`)
+      vehicleStore.addVehicle({ makeId, makeName, modelId, modelName, year, vehicleType: "Passenger Car" })
+      toast.success(`${name} adicionado aos seus veículos!`)
     }
   }
 
@@ -192,22 +136,35 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
     setActiveTab(tab)
   }
 
+  const openPart = (piece: PieceRef) => {
+    setSelected(piece)
+    setSystem(partInfo[piece.part]?.system ?? null)
+    openTab("parts")
+  }
+
   const searchManualFor = (term: string) => {
     setManualQuery(term)
     openTab("manual")
   }
 
-  const pendingAlerts = currentVehicle?.alerts?.filter((a) => !a.completed).length || 0
-  const part = carParts.find((p) => p.id === selectedPart)
+  const pendingAlerts = currentVehicle?.alerts.filter((a) => !a.completed).length ?? 0
+  const mileage = currentVehicle ? currentMileage(currentVehicle) : 0
+  const consumption = currentVehicle ? averageConsumption(currentVehicle.fuelRecords) : null
 
-  const allTabs: { id: TabId; label: string; icon: typeof Fuel; count?: number }[] = [
+  const allTabs: { id: TabId; label: string; icon: typeof Fuel; hint?: string; count?: number }[] = [
     { id: "overview", label: "Visão geral", icon: LayoutDashboard },
-    { id: "parts", label: "Peças", icon: Settings },
-    { id: "manual", label: "Manual", icon: BookOpen },
-    { id: "alerts", label: "Alertas", icon: Bell, count: pendingAlerts },
-    { id: "fuel", label: "Combustível", icon: Fuel },
+    { id: "parts", label: "Peças", icon: Settings, hint: "Modelo 3D e manutenção" },
+    {
+      id: "alerts",
+      label: "Alertas",
+      icon: Bell,
+      count: pendingAlerts,
+      hint: pendingAlerts > 0 ? undefined : "Nada pendente",
+    },
+    { id: "fuel", label: "Combustível", icon: Fuel, hint: consumption === null ? undefined : formatConsumption(consumption) },
     { id: "invoices", label: "Notas fiscais", icon: FileText },
     { id: "notes", label: "Anotações", icon: StickyNote },
+    { id: "manual", label: "Manual", icon: BookOpen },
   ]
   // Sem o veículo salvo não há registros: só as peças e o manual para explorar.
   const tabs = currentVehicle ? allTabs : allTabs.filter((t) => t.id === "parts" || t.id === "manual")
@@ -220,7 +177,15 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
     if (list && active) list.scrollTo({ left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2 })
   }, [tab])
 
-  const panelClass = "rounded-xl border border-border bg-card p-4 sm:p-5"
+  const quickActions: { label: string; icon: typeof Fuel; onClick: () => void }[] = [
+    { label: "Manutenção", icon: Wrench, onClick: () => setAddingMaintenance(true) },
+    { label: "Combustível", icon: Fuel, onClick: () => startCreating("fuel") },
+    { label: "Nota fiscal", icon: FileText, onClick: () => startCreating("invoices") },
+    { label: "Alerta", icon: Bell, onClick: () => startCreating("alerts") },
+    { label: "Anotação", icon: StickyNote, onClick: () => startCreating("notes") },
+  ]
+
+  const panelClass = "rounded-2xl border border-border bg-card p-4 sm:p-5"
   // A `key` de cada aba muda junto, para o formulário abrir mesmo com a aba já ativa.
   const recordTabProps = (id: RecordTab) => ({
     startOpen: creatingIn === id,
@@ -228,87 +193,48 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
   })
 
   return (
-    <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-4 lg:px-6">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-3 gap-2 text-muted-foreground" asChild>
-        <Link href={currentVehicle ? "/meus-veiculos" : getListHref()}>
-          <ArrowLeft className="h-4 w-4" />
-          {currentVehicle ? "Meus veículos" : "Voltar"}
-        </Link>
-      </Button>
-
-      {/* Identificação do veículo e ações principais */}
-      <header className="overflow-hidden rounded-xl border border-border bg-card sm:flex">
-        <div className="relative h-40 shrink-0 bg-secondary sm:h-auto sm:min-h-48 sm:w-56 lg:w-72">
-          {currentVehicle?.photos[0] ? (
-            <img
-              src={currentVehicle.photos[0]}
-              alt={`${makeName} ${modelName}`}
-              className="h-full w-full object-cover sm:max-h-48"
-              crossOrigin="anonymous"
-            />
-          ) : (
-            <VehicleImage makeName={makeName} modelName={modelName} year={year} size="large" showCredit />
+    <Tabs
+      value={tab}
+      onValueChange={(value) => openTab(value as TabId)}
+      className="mx-auto max-w-[1520px] gap-4 px-3 py-4 sm:px-4 lg:grid lg:grid-cols-[216px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-6"
+    >
+      {/* No celular os filhos entram direto na coluna, para a barra de abas ficar presa no topo. */}
+      <div className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4">
+        <header>
+          <Button variant="ghost" size="sm" className="-ms-2 mb-2 gap-2 text-muted-foreground" asChild>
+            <Link href={currentVehicle ? "/meus-veiculos" : getListHref()}>
+              <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+              {currentVehicle ? "Meus veículos" : "Voltar"}
+            </Link>
+          </Button>
+          <h1 className="break-words text-2xl font-bold leading-tight text-foreground lg:text-3xl">{modelName}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {[makeName, year, mileage > 0 && `${mileage.toLocaleString("pt-BR")} km`].filter(Boolean).join(" · ")}
+          </p>
+          {!currentVehicle && (
+            <Button className="mt-4 h-11 w-full gap-2 sm:w-auto lg:h-auto lg:min-h-10 lg:w-full lg:whitespace-normal" onClick={handleTogglePersonal}>
+              <Heart className="h-4 w-4" />
+              Adicionar aos meus veículos
+            </Button>
           )}
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-4 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm text-muted-foreground">
-                {makeName} · {year}
-              </p>
-              <h1 className="mt-0.5 break-words text-2xl font-bold text-foreground lg:text-3xl">{modelName}</h1>
-            </div>
-            {currentVehicle && <RemoveVehicleButton name={`${makeName} ${modelName}`} onConfirm={handleTogglePersonal} />}
-          </div>
-          {currentVehicle ? (
-            <div role="group" aria-label="Ações do veículo" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-              {quickActions.map(({ tab: target, label, icon: Icon }) => (
-                <Button
-                  key={target}
-                  variant="outline"
-                  className="h-11 justify-start gap-2 sm:h-10"
-                  onClick={() => startCreating(target)}
-                >
-                  <Icon className="h-4 w-4 text-primary" />
-                  {label}
-                  <Plus className="ml-auto hidden h-4 w-4 text-muted-foreground sm:block" />
-                </Button>
-              ))}
-              <Button
-                variant="outline"
-                className="col-span-2 h-11 justify-start gap-2 sm:h-10"
-                onClick={() => openTab("manual")}
-              >
-                <BookOpen className="h-4 w-4 text-primary" />
-                Consultar manual
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <Button className="h-11 gap-2 sm:h-10" onClick={handleTogglePersonal}>
-                <Heart className="h-4 w-4" />
-                Adicionar aos meus veículos
-              </Button>
-              <Button variant="outline" className="h-11 gap-2 sm:h-10" onClick={() => openTab("manual")}>
-                <BookOpen className="h-4 w-4" />
-                Consultar manual
-              </Button>
-            </div>
-          )}
-        </div>
-      </header>
+        </header>
 
-      <Tabs value={tab} onValueChange={(value) => openTab(value as TabId)} className="mt-4 gap-4">
-        <div className="sticky top-16 z-30 -mx-3 border-b border-border bg-background px-3 sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6">
-          <TabsList ref={tabListRef} className="h-auto w-full justify-start relative gap-1 overflow-x-auto rounded-none bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {tabs.map(({ id, label, icon: TabIcon, count }) => (
+        <div className="sticky top-16 z-30 -mx-3 border-b border-border bg-background px-3 sm:-mx-4 sm:px-4 lg:static lg:mx-0 lg:border-0 lg:px-0">
+          <TabsList
+            ref={tabListRef}
+            className="relative h-auto w-full justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0 [scrollbar-width:none] lg:flex-col lg:items-stretch [&::-webkit-scrollbar]:hidden"
+          >
+            {tabs.map(({ id, label, icon: TabIcon, hint, count }) => (
               <TabsTrigger
                 key={id}
                 value={id}
-                className="h-12 flex-none gap-2 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-sm text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:px-4"
+                className="h-12 flex-none gap-2 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-primary lg:h-auto lg:min-h-12 lg:justify-start lg:gap-3 lg:rounded-xl lg:border-b-0 lg:py-2 lg:text-start lg:data-[state=active]:bg-card lg:dark:data-[state=active]:bg-card"
               >
-                <TabIcon className="h-4 w-4" />
-                {label}
+                <TabIcon className="size-5" />
+                <span className="lg:flex-1">
+                  {label}
+                  {hint && <span className="hidden text-xs font-normal text-muted-foreground lg:block">{hint}</span>}
+                </span>
                 {!!count && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
                     {count}
@@ -318,55 +244,108 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
             ))}
           </TabsList>
         </div>
+      </div>
 
+      <div className="min-w-0">
         {currentVehicle && (
-          <TabsContent value="overview" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <VehicleOverview vehicle={currentVehicle} onOpenTab={openTab} onCreate={startCreating} />
+          <TabsContent value="overview" className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <CarInspector
+                vehicle={currentVehicle}
+                name={name}
+                appearance={appearance}
+                selected={null}
+                onSelect={(piece) => piece && openPart(piece)}
+              />
+              <div role="group" aria-label="Registrar" className="grid grid-cols-5 gap-1 sm:gap-2">
+                {quickActions.map(({ label, icon: Icon, onClick }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={onClick}
+                    className="group flex min-w-0 flex-col items-center gap-2 rounded-xl py-1 text-center text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:text-sm"
+                  >
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors group-hover:border-primary group-hover:text-primary">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <VehicleOverview
+                vehicle={currentVehicle}
+                onOpenTab={openTab}
+                onCreate={startCreating}
+                onOpenPart={(part) => openPart({ part })}
+              />
+            </div>
             <aside className="flex flex-col gap-4">
-              <VehiclePhotos vehicle={currentVehicle} />
-              <div className="rounded-xl border border-border bg-card p-4">
-                <h2 className="mb-3 font-bold text-foreground">Dados do veículo</h2>
-                <div className="flex flex-col gap-3">
-                  <InfoRow label="Fabricante" value={makeName} />
-                  <InfoRow label="Modelo" value={modelName} />
-                  <InfoRow label="Ano" value={String(year)} />
-                  <InfoRow label="Adicionado em" value={formatDate(currentVehicle.addedAt)} />
-                  <InfoRow label="Modificações" value={String(currentVehicle.modifications.length)} />
+              <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                <div className="relative h-44 bg-secondary">
+                  {currentVehicle.photos[0] ? (
+                    <img src={currentVehicle.photos[0]} alt={name} className="h-full w-full object-cover" crossOrigin="anonymous" />
+                  ) : (
+                    <VehicleImage makeName={makeName} modelName={modelName} year={year} size="large" showCredit />
+                  )}
+                </div>
+                <div className="p-4">
+                  <h2 className="mb-3 font-bold text-foreground">Dados do veículo</h2>
+                  <div className="flex flex-col gap-3">
+                    <InfoRow label="Fabricante" value={makeName} />
+                    <InfoRow label="Modelo" value={modelName} />
+                    <InfoRow label="Ano" value={String(year)} />
+                    <InfoRow label="Adicionado em" value={formatDate(currentVehicle.addedAt)} />
+                  </div>
+                  <RemoveVehicleButton name={name} onConfirm={handleTogglePersonal} />
                 </div>
               </div>
+              <VehiclePhotos vehicle={currentVehicle} />
             </aside>
           </TabsContent>
         )}
 
         {/* O modelo fica ao lado da peça, para ver os detalhes sem rolar a página. */}
-        <TabsContent value="parts" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <CarInspector vehicle={currentVehicle} selectedPart={selectedPart} onSelectPart={setSelectedPart} />
-          {!part ? (
-            <PartPicker vehicle={currentVehicle} onSelectPart={setSelectedPart} />
+        <TabsContent value="parts" className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-20">
+            <CarInspector
+              vehicle={currentVehicle}
+              name={name}
+              appearance={appearance}
+              selected={selected}
+              onSelect={(piece) => {
+                setSelected(piece)
+                if (piece) setSystem(partInfo[piece.part].system)
+              }}
+              system={system}
+              onSystemChange={(next) => {
+                setSystem(next)
+                setSelected(null)
+              }}
+            />
+            {currentVehicle && (
+              // No celular, a peça escolhida vem logo abaixo do modelo.
+              <div className={selected ? "hidden xl:block" : undefined}>
+                <PartIssues vehicle={currentVehicle} onSelect={openPart} />
+              </div>
+            )}
+          </div>
+          {selected ? (
+            <PartDetail
+              key={`${selected.part}-${selected.position ?? ""}`}
+              vehicle={currentVehicle}
+              bodyType={appearance.bodyType}
+              piece={selected}
+              onBack={() => setSelected(null)}
+              onSearchManual={() => searchManualFor(partInfo[selected.part].label)}
+            />
           ) : (
-            <div className="flex min-w-0 flex-col gap-2">
-              <Button variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => setSelectedPart(null)}>
-                <ChevronLeft className="h-4 w-4" />
-                Todas as peças
-              </Button>
-              {currentVehicle ? (
-                <PartDetailPanel
-                  key={part.id}
-                  part={part}
-                  vehicle={currentVehicle}
-                  onSearchManual={() => searchManualFor(part.label)}
-                />
-              ) : (
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <h2 className="font-bold text-foreground">{part.label}</h2>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{partDescriptions[part.id]}</p>
-                  <Button variant="outline" className="mt-4 gap-2" onClick={() => searchManualFor(part.label)}>
-                    <BookOpen className="h-4 w-4" />
-                    Ver no manual
-                  </Button>
-                </div>
-              )}
-            </div>
+            <PartList
+              vehicle={currentVehicle}
+              bodyType={appearance.bodyType}
+              system={system}
+              onSystemChange={setSystem}
+              onSelect={(part) => openPart({ part })}
+            />
           )}
         </TabsContent>
 
@@ -390,8 +369,18 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
             </TabsContent>
           </>
         )}
-      </Tabs>
-    </div>
+      </div>
+
+      {currentVehicle && addingMaintenance && (
+        <MaintenanceDialog
+          vehicle={currentVehicle}
+          bodyType={appearance.bodyType}
+          piece={null}
+          onClose={() => setAddingMaintenance(false)}
+          onSaved={(part) => openPart({ part })}
+        />
+      )}
+    </Tabs>
   )
 }
 
@@ -401,16 +390,16 @@ function RemoveVehicleButton({ name, onConfirm }: { name: string; onConfirm: () 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground hover:text-destructive">
+        <Button variant="ghost" size="sm" className="-ms-3 mt-3 text-muted-foreground hover:text-destructive">
           <Trash2 className="h-4 w-4" />
-          Remover
+          Remover veículo
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent className="bg-card">
         <AlertDialogHeader>
           <AlertDialogTitle>Remover {name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Os alertas, abastecimentos, notas fiscais, fotos, anotações e o manual guardado deste veículo serão apagados. Não dá para desfazer.
+            Os alertas, abastecimentos, notas fiscais, manutenções, medições, anotações, fotos (também as do giro 360) e o manual guardado deste veículo serão apagados. Não dá para desfazer.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -429,7 +418,7 @@ function RemoveVehicleButton({ name, onConfirm }: { name: string; onConfirm: () 
 
 function VehiclePhotos({ vehicle }: { vehicle: PersonalVehicle }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
+    <div className="rounded-2xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-bold text-foreground">Fotos{vehicle.photos.length > 0 && ` (${vehicle.photos.length})`}</h2>
         <AddPhotoDialog vehicle={vehicle} />
@@ -455,39 +444,6 @@ function VehiclePhotos({ vehicle }: { vehicle: PersonalVehicle }) {
           ))}
         </div>
       )}
-    </div>
-  )
-}
-
-function PartPicker({ vehicle, onSelectPart }: { vehicle: PersonalVehicle | null; onSelectPart: (id: string) => void }) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <h2 className="mb-3 font-bold text-foreground">Todas as peças</h2>
-      <div className="grid grid-cols-2 gap-2">
-        {carParts.map((part) => {
-          const Icon = part.icon
-          const records =
-            (vehicle?.partPhotos?.[part.id]?.length || 0) + (vehicle?.notes?.filter((n) => n.part === part.id).length || 0)
-          const hasAlert = vehicle?.alerts.some((a) => !a.completed && a.part === part.id)
-          return (
-            <button
-              key={part.id}
-              type="button"
-              onClick={() => onSelectPart(part.id)}
-              className="flex min-h-11 items-center gap-2 rounded-lg bg-secondary px-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-primary/15"
-            >
-              <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate">{part.label}</span>
-              {records > 0 && (
-                <span className="text-xs text-muted-foreground" aria-label={`${records} registros`}>
-                  {records}
-                </span>
-              )}
-              {hasAlert && <span role="img" aria-label="Alerta pendente" className="h-2 w-2 shrink-0 rounded-full bg-accent" />}
-            </button>
-          )
-        })}
-      </div>
     </div>
   )
 }
@@ -554,343 +510,6 @@ function AddPhotoDialog({ vehicle }: { vehicle: PersonalVehicle }) {
         </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/* ========== Part Detail Panel ========== */
-
-function PartDetailPanel({
-  part,
-  vehicle,
-  onSearchManual,
-}: {
-  part: typeof carParts[0]
-  vehicle: PersonalVehicle
-  onSearchManual: () => void
-}) {
-  const [addPhotoOpen, setAddPhotoOpen] = useState(false)
-  const [addNoteOpen, setAddNoteOpen] = useState(false)
-  const [attachOpen, setAttachOpen] = useState(false)
-  const [photoUrl, setPhotoUrl] = useState("")
-  const [noteTitle, setNoteTitle] = useState("")
-  const [noteContent, setNoteContent] = useState("")
-  const [attachUrl, setAttachUrl] = useState("")
-  const [attachName, setAttachName] = useState("")
-  const Icon = part.icon
-  const photos = vehicle.partPhotos?.[part.id] || []
-  const notes = vehicle.notes?.filter((n) => n.part === part.id) || []
-  const description = partDescriptions[part.id]
-
-  return (
-    <div className="rounded-xl border border-primary/20 bg-card">
-      {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border p-3 sm:gap-3 sm:p-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 sm:h-10 sm:w-10">
-          <Icon className="h-4 w-4 text-primary sm:h-5 sm:w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-bold text-foreground sm:text-base">{part.label}</h3>
-          <p className="text-xs text-muted-foreground">{photos.length} {photos.length === 1 ? "foto" : "fotos"} e {notes.length} {notes.length === 1 ? "anotação" : "anotações"}</p>
-        </div>
-        <div className="grid w-full grid-cols-3 gap-2">
-          <Button variant="outline" size="sm" className="col-span-3 gap-1.5" onClick={onSearchManual}>
-            <BookOpen className="h-3.5 w-3.5" />
-            Ver no manual
-          </Button>
-          {/* Attach File Dialog */}
-          <Dialog open={attachOpen} onOpenChange={setAttachOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <Paperclip className="h-3.5 w-3.5" />
-                <span>Anexar</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md bg-card">
-              <DialogHeader>
-                <DialogTitle className="text-foreground">Anexar Arquivo - {part.label}</DialogTitle>
-                <DialogDescription className="text-muted-foreground">
-                  Adicione uma referência de arquivo para esta peça (manual, catálogo, ficha técnica).
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label className="text-foreground">Nome do arquivo</Label>
-                  <Input
-                    placeholder="Ex: Manual da peça"
-                    value={attachName}
-                    onChange={(e) => setAttachName(e.target.value)}
-                    className="bg-input text-foreground"
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label className="text-foreground">URL do arquivo</Label>
-                  <Input
-                    placeholder="https://exemplo.com/documento.pdf"
-                    value={attachUrl}
-                    onChange={(e) => setAttachUrl(e.target.value)}
-                    className="bg-input text-foreground"
-                  />
-                </div>
-                <Button
-                  className="w-full"
-                  onClick={() => {
-                    if (!attachName.trim() || !attachUrl.trim()) return
-                    vehicleStore.addNote(vehicle.makeId, vehicle.modelId, vehicle.year, {
-                      title: `[Anexo] ${attachName.trim()}`,
-                      content: attachUrl.trim(),
-                      part: part.id,
-                    })
-                    toast.success("Arquivo anexado!")
-                    setAttachName("")
-                    setAttachUrl("")
-                    setAttachOpen(false)
-                  }}
-                >
-                  Anexar Arquivo
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-          {/* Add Photo Dialog */}
-          <Dialog open={addPhotoOpen} onOpenChange={setAddPhotoOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <ImagePlus className="h-3.5 w-3.5" />
-                <span>Foto</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md bg-card">
-              <DialogHeader>
-                <DialogTitle className="text-foreground">Foto: {part.label}</DialogTitle>
-                <DialogDescription className="text-muted-foreground">
-                  Adicione uma foto desta parte do veículo para registro visual.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label className="text-foreground">URL da Imagem</Label>
-                  <Input
-                    placeholder="https://exemplo.com/foto.jpg"
-                    value={photoUrl}
-                    onChange={(e) => setPhotoUrl(e.target.value)}
-                    className="bg-input text-foreground"
-                  />
-                </div>
-                {photoUrl && (
-                  <div className="overflow-hidden rounded-lg">
-                    <img src={photoUrl} alt="Preview" className="h-36 w-full object-cover" crossOrigin="anonymous" />
-                  </div>
-                )}
-                <Button
-                  className="w-full"
-                  onClick={() => {
-                    if (!photoUrl.trim()) return
-                    vehicleStore.addPartPhoto(vehicle.makeId, vehicle.modelId, vehicle.year, part.id, photoUrl.trim())
-                    toast.success("Foto adicionada!")
-                    setPhotoUrl("")
-                    setAddPhotoOpen(false)
-                  }}
-                >
-                  Adicionar Foto
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-          {/* Add Note Dialog */}
-          <Dialog open={addNoteOpen} onOpenChange={setAddNoteOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <StickyNote className="h-3.5 w-3.5" />
-                <span>Nota</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md bg-card">
-              <DialogHeader>
-                <DialogTitle className="text-foreground">Anotação: {part.label}</DialogTitle>
-                <DialogDescription className="text-muted-foreground">
-                  Registre observações sobre o estado ou manutenção desta peça.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label className="text-foreground">Título</Label>
-                  <Input
-                    placeholder="Ex: Verificar na próxima revisão"
-                    value={noteTitle}
-                    onChange={(e) => setNoteTitle(e.target.value)}
-                    className="bg-input text-foreground"
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label className="text-foreground">Descrição</Label>
-                  <Textarea
-                    placeholder="Detalhes sobre a observação..."
-                    value={noteContent}
-                    onChange={(e) => setNoteContent(e.target.value)}
-                    className="min-h-[80px] bg-input text-foreground"
-                  />
-                </div>
-                <Button
-                  className="w-full"
-                  onClick={() => {
-                    if (!noteTitle.trim()) return
-                    vehicleStore.addNote(vehicle.makeId, vehicle.modelId, vehicle.year, {
-                      title: noteTitle.trim(),
-                      content: noteContent.trim(),
-                      part: part.id,
-                    })
-                    toast.success("Anotação adicionada!")
-                    setNoteTitle("")
-                    setNoteContent("")
-                    setAddNoteOpen(false)
-                  }}
-                >
-                  Adicionar Anotação
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
-
-      <div className="p-3 sm:p-4">
-        {/* Description */}
-        {description && (
-          <div className="mb-4 rounded-lg bg-primary/5 p-3">
-            <div className="flex items-start gap-2">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Photos Grid */}
-        {photos.length > 0 && (
-          <div className="mb-4">
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Fotos desta peça
-            </h4>
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-              {photos.map((photo, i) => (
-                <div key={i} className="group relative aspect-square overflow-hidden rounded-lg">
-                  <img src={photo} alt={`${part.label} ${i + 1}`} className="h-full w-full object-cover" crossOrigin="anonymous" />
-                  <button
-                    onClick={() => {
-                      vehicleStore.removePartPhoto(vehicle.makeId, vehicle.modelId, vehicle.year, part.id, photo)
-                      toast.success("Foto removida")
-                    }}
-                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Notes */}
-        {notes.length > 0 && (
-          <div>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Anotações
-            </h4>
-            <div className="flex flex-col gap-2">
-              {notes.map((note) => (
-                <EditableNoteItem
-                  key={note.id}
-                  note={note}
-                  vehicle={vehicle}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {photos.length === 0 && notes.length === 0 && (
-          <p className="py-4 text-center text-xs text-muted-foreground">
-            Nenhum registro para esta peça. Use os botões acima para adicionar fotos, anotações ou anexos.
-          </p>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/* ========== Editable Items ========== */
-
-function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehicle }) {
-  const [editing, setEditing] = useState(false)
-  const [title, setTitle] = useState(note.title)
-  const [content, setContent] = useState(note.content)
-
-  const isAttach = note.title.startsWith("[Anexo]")
-
-  const handleSave = () => {
-    vehicleStore.editNote(vehicle.makeId, vehicle.modelId, vehicle.year, note.id, {
-      title: title.trim(),
-      content: content.trim(),
-    })
-    toast.success("Anotação atualizada")
-    setEditing(false)
-  }
-
-  if (editing) {
-    return (
-      <div className="rounded-lg border border-primary/30 bg-secondary p-3">
-        <div className="flex flex-col gap-2">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} className="bg-input text-sm text-foreground" />
-          <Textarea value={content} onChange={(e) => setContent(e.target.value)} className="min-h-[60px] bg-input text-sm text-foreground" />
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { setEditing(false); setTitle(note.title); setContent(note.content) }}>
-              Cancelar
-            </Button>
-            <Button size="sm" className="h-7 gap-1 text-xs" onClick={handleSave}>
-              <Check className="h-3 w-3" /> Salvar
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="group flex items-start gap-2 rounded-lg bg-secondary p-2.5 sm:p-3">
-      {isAttach ? (
-        <Paperclip className="mt-0.5 h-3 w-3 shrink-0 text-primary sm:h-3.5 sm:w-3.5" />
-      ) : (
-        <StickyNote className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground sm:h-3.5 sm:w-3.5" />
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground ">{note.title}</p>
-        {note.content && (
-          isAttach ? (
-            <a href={note.content} target="_blank" rel="noopener noreferrer" className="mt-0.5 block truncate text-xs text-primary underline">
-              {note.content}
-            </a>
-          ) : (
-            <p className="mt-0.5 text-xs text-muted-foreground">{note.content}</p>
-          )
-        )}
-        <p className="mt-1 text-xs text-muted-foreground">
-          {formatDate(note.createdAt)}
-        </p>
-      </div>
-      <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-        <button aria-label="Editar" onClick={() => setEditing(true)} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-primary">
-          <Pencil className="h-4 w-4" />
-        </button>
-        <button
-          onClick={() => {
-            vehicleStore.removeNote(vehicle.makeId, vehicle.modelId, vehicle.year, note.id)
-            toast.success("Removido")
-          }}
-          aria-label="Remover" className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-destructive"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
   )
 }
 
