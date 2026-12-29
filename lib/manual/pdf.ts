@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy } from "pdfjs-dist"
+import { repairTextItems } from "./glyphs"
 
 /** Carregado so quando ha um manual para ler, para nao pesar nas outras telas. */
 async function loadPdfJs() {
@@ -19,11 +20,12 @@ export async function extractPages(file: Blob, onProgress: (ratio: number) => vo
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n)
       const content = await page.getTextContent()
+      repairTextItems(content.items)
       let text = ""
       for (const item of content.items) {
         if ("str" in item) text += item.str + (item.hasEOL ? " " : "")
       }
-      pages.push(text.replace(/\s+/g, " ").trim())
+      pages.push(text.replace(/[\s\u0000-\u001f\u007f-\u009f]+/g, " ").trim())
       page.cleanup()
       onProgress(n / doc.numPages)
     }

@@ -1,5 +1,6 @@
 /**
- * De onde vem o manual de cada veiculo.
+ * Manuais oficiais encontrados a mao, quase todos de fora do Brasil. O catalogo
+ * brasileiro e coletado por services/manuals e consultado por ./service, que junta os dois.
  *
  * Nao existe uma API publica que devolva o manual de qualquer carro, entao so
  * usamos arquivos publicados pelas proprias montadoras. Quando nao ha arquivo
@@ -165,6 +166,15 @@ const ALLOWED_DOMAINS = [
   "hyundai.com.br",
   "tesla.com",
   "nissanusa.com",
+  "chevrolet.com.br",
+  "renault.com",
+  "nissan.com.br",
+  "vw.com.br",
+  "fiat.com.br",
+  "jeep.com.br",
+  "kia.com.br",
+  "byd.com",
+  "citroen.com.br",
 ]
 
 export function isAllowedManualUrl(url: string) {
@@ -175,30 +185,4 @@ export function isAllowedManualUrl(url: string) {
   } catch {
     return false
   }
-}
-
-const officialPages: Record<string, string> = {
-  audi: "https://ownersmanual.audiusa.com/",
-  buick: "https://www.buick.com/support/vehicle/manuals-guides",
-  cadillac: "https://www.cadillac.com/support/vehicle/manuals-guides",
-  chevrolet: "https://www.chevrolet.com/support/vehicle/manuals-and-guides",
-  ford: "https://www.ford.com/support/owner-manuals/",
-  honda: "https://mygarage.honda.com/s/owners-manuals",
-  infiniti: "https://www.infinitiusa.com/owners/ownership/manuals-guides.html",
-  jeep: "https://www.mopar.com/jeep/en-us/my-vehicle/owners-manual.html",
-  kia: "https://owners.kia.com/content/owners/en/manuals.html",
-  lexus: "https://www.lexus.com/My-Lexus/resources#manuals_and_guides_promo",
-  mercedesbenz: "https://www.mbusa.com/en/owners/manuals",
-  nissan: "https://www.nissanusa.com/owners/manuals-guides.html",
-  ram: "https://www.mopar.com/ramtrucks/en-us/my-vehicle/owners-manual.html",
-  tesla: "https://www.tesla.com/ownersmanual",
-  toyota: "https://www.toyota.com/owners/resources/owners-manuals",
-}
-
-/** Pagina oficial da marca; sem uma conhecida, cai numa busca na web. */
-export function findManualPage(request: ManualRequest): { url: string; official: boolean } {
-  const url = officialPages[normalizeName(request.makeName)]
-  if (url) return { url, official: true }
-  const query = `manual do proprietário ${request.makeName} ${request.modelName} ${request.year} PDF`
-  return { url: `https://www.google.com/search?q=${encodeURIComponent(query)}`, official: false }
 }
