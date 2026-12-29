@@ -3,6 +3,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, BadgeCheck, MessageCircle, Navigation, Phone } from "lucide-react"
+import { ShopReviews } from "@/components/reviews/shop-reviews"
+import { RatingSummary } from "@/components/reviews/stars"
 import { ShopCatalog } from "@/components/shops/shop-catalog"
 import { ShopsUnavailable } from "@/components/shops/shops-unavailable"
 import { Button } from "@/components/ui/button"
@@ -10,6 +12,7 @@ import { isDatabaseConfigured } from "@/lib/db"
 import { formatCnpj } from "@/lib/shops/cnpj"
 import { formatPhone, formatZip } from "@/lib/shops/format"
 import { weekdays } from "@/lib/shops/opening-hours"
+import { getShopRating } from "@/lib/reviews/queries"
 import { getPublicShop } from "@/lib/shops/queries"
 import { specialtyLabel } from "@/lib/shops/specialties"
 
@@ -31,6 +34,7 @@ export default async function ShopPage({ params }: Props) {
   const shop = await loadShop((await params).slug)
   if (!shop) notFound()
 
+  const rating = await getShopRating(shop.id)
   const address = [`${shop.street}, ${shop.number}`, shop.complement, shop.district].filter(Boolean).join(", ")
   const items = shop.items.filter((item) => item.active)
 
@@ -46,6 +50,11 @@ export default async function ShopPage({ params }: Props) {
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0">
           <h1 className="break-words text-3xl font-bold text-foreground">{shop.name}</h1>
+          {rating.average !== null && (
+            <a href="#avaliacoes" className="mt-2 inline-block hover:underline">
+              <RatingSummary average={rating.average} total={rating.total} />
+            </a>
+          )}
           <p className="mt-2 text-muted-foreground">
             {shop.specialties.map((s) => specialtyLabel(s.specialty)).join(", ")}
           </p>
@@ -55,6 +64,7 @@ export default async function ShopPage({ params }: Props) {
           <div className="mt-8">
             <ShopCatalog items={items} shopName={shop.name} whatsapp={shop.whatsapp} />
           </div>
+          <ShopReviews shopId={shop.id} />
         </div>
 
         <aside className="flex flex-col gap-6 lg:order-none">

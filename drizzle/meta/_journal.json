@@ -8,6 +8,13 @@
       "when": 1798521463768,
       "tag": "0000_lojas",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798536871955,
+      "tag": "0001_comunidade",
+      "breakpoints": true
     }
   ]
 }
