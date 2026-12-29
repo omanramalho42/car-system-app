@@ -27,8 +27,9 @@ import {
 } from "@/components/ui/collapsible"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
-import { fuels } from "@/lib/catalog/specs"
+import { fuelLabels, fuels } from "@/lib/catalog/specs"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { useI18n } from "@/lib/i18n"
 
 export interface FiltersState {
   search: string
@@ -73,6 +74,7 @@ interface VehicleFiltersProps {
 }
 
 function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFiltersProps) {
+  const { t } = useI18n()
   const [makesOpen, setMakesOpen] = useState(true)
   const [allMakes, setAllMakes] = useState<string[]>([])
   const [fuelOpen, setFuelOpen] = useState(true)
@@ -108,7 +110,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="h-5 w-5 text-foreground" />
-          <h2 className="text-lg font-bold text-foreground">Filtros</h2>
+          <h2 className="text-lg font-bold text-foreground">{t("Filtros")}</h2>
           {activeFilterCount > 0 && (
             <Badge variant="secondary" className="bg-primary text-primary-foreground">
               {activeFilterCount}
@@ -118,7 +120,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
         {activeFilterCount > 0 && (
           <Button variant="ghost" size="sm" onClick={clearAll} className="gap-1 text-xs text-muted-foreground">
             <RotateCcw className="h-3 w-3" />
-            Limpar
+            {t("Limpar")}
           </Button>
         )}
       </div>
@@ -126,7 +128,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
       <Collapsible open={yearOpen} onOpenChange={setYearOpen}>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-1">
           <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Ano do Modelo
+            {t("Ano do Modelo")}
           </span>
           {yearOpen ? (
             <ChevronUp className="h-4 w-4 text-muted-foreground" />
@@ -142,10 +144,10 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
             }
           >
             <SelectTrigger className="bg-input text-foreground">
-              <SelectValue placeholder="Todos os anos" />
+              <SelectValue placeholder={t("Todos os anos")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos os anos</SelectItem>
+              <SelectItem value="all">{t("Todos os anos")}</SelectItem>
               {yearOptions.map((y) => (
                 <SelectItem key={y} value={y}>
                   {y}
@@ -159,7 +161,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
       <Collapsible open={fuelOpen} onOpenChange={setFuelOpen}>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-1">
           <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Combustível
+            {t("Combustível")}
           </span>
           {fuelOpen ? (
             <ChevronUp className="h-4 w-4 text-muted-foreground" />
@@ -175,13 +177,13 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
             }
           >
             <SelectTrigger className="bg-input text-foreground">
-              <SelectValue placeholder="Todos os combustíveis" />
+              <SelectValue placeholder={t("Todos os combustíveis")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos os combustíveis</SelectItem>
-              {fuels.map((t) => (
-                <SelectItem key={t} value={t}>
-                  {t}
+              <SelectItem value="all">{t("Todos os combustíveis")}</SelectItem>
+              {fuels.map((fuel) => (
+                <SelectItem key={fuel} value={fuel}>
+                  {t(fuelLabels[fuel])}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -192,7 +194,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
       <Collapsible open={makesOpen} onOpenChange={setMakesOpen}>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-1">
           <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Fabricante
+            {t("Fabricante")}
           </span>
           {makesOpen ? (
             <ChevronUp className="h-4 w-4 text-muted-foreground" />
@@ -225,7 +227,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
 
       <div className="rounded-lg bg-secondary p-3 text-center">
         <p className="text-sm text-muted-foreground">
-          <span className="font-bold text-foreground">{resultCount}</span> modelos encontrados
+          {t("{count} modelos encontrados", { count: resultCount })}
         </p>
       </div>
     </div>
@@ -233,6 +235,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
 }
 
 export function VehicleFilters({ filters, onFiltersChange, resultCount }: VehicleFiltersProps) {
+  const { t, dir } = useI18n()
   return (
     <>
       {/* Desktop sidebar */}
@@ -252,7 +255,7 @@ export function VehicleFilters({ filters, onFiltersChange, resultCount }: Vehicl
           <SheetTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2">
               <SlidersHorizontal className="h-4 w-4" />
-              Filtros
+              {t("Filtros")}
               {(filters.year || filters.fuel || filters.selectedMakes.length > 0) && (
                 <Badge variant="secondary" className="bg-primary text-primary-foreground">
                   {(filters.year ? 1 : 0) +
@@ -262,7 +265,7 @@ export function VehicleFilters({ filters, onFiltersChange, resultCount }: Vehicl
               )}
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-80 bg-card p-5">
+          <SheetContent side={dir === "rtl" ? "right" : "left"} className="w-80 bg-card p-5">
             <FilterContent
               filters={filters}
               onFiltersChange={onFiltersChange}
@@ -282,19 +285,20 @@ export function SearchBar({
   value: string
   onChange: (val: string) => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="relative">
-      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
-        placeholder="Pesquisar fabricante ou modelo..."
+        placeholder={t("Pesquisar fabricante ou modelo...")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-input pl-10 text-foreground placeholder:text-muted-foreground"
+        className="bg-input ps-10 text-foreground placeholder:text-muted-foreground"
       />
       {value && (
         <button
           onClick={() => onChange("")}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </button>

@@ -1,0 +1,230 @@
+import { relations, sql } from "drizzle-orm"
+import {
+  bigint,
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
+import type { OpeningHours } from "@/lib/shops/opening-hours"
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date())
+
+/* Contas: tabelas exigidas pelo Better Auth. */
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    token: text("token").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("session_user_idx").on(t.userId)]
+)
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("account_user_idx").on(t.userId)]
+)
+
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+})
+
+/* Lojas */
+
+export const shopRole = pgEnum("shop_role", ["owner", "operator"])
+export const catalogKind = pgEnum("catalog_kind", ["service", "product"])
+export const priceType = pgEnum("price_type", ["fixed", "from", "quote"])
+export const mediaKind = pgEnum("media_kind", ["image", "video"])
+
+export const shops = pgTable(
+  "shops",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    /** 14 caracteres sem pontuação. Desde julho de 2026 pode conter letras. */
+    cnpj: text("cnpj").notNull().unique(),
+    legalName: text("legal_name").notNull(),
+    cnae: text("cnae"),
+    cnaeDescription: text("cnae_description"),
+    cnpjCheckedAt: timestamp("cnpj_checked_at", { withTimezone: true }).notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    phone: text("phone").notNull(),
+    whatsapp: text("whatsapp"),
+    zip: text("zip").notNull(),
+    street: text("street").notNull(),
+    number: text("number").notNull(),
+    complement: text("complement"),
+    district: text("district").notNull(),
+    city: text("city").notNull(),
+    state: text("state").notNull(),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    openingHours: jsonb("opening_hours").$type<OpeningHours>().notNull(),
+    published: boolean("published").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("shops_location_idx").on(t.lat, t.lng).where(sql`${t.published}`),
+    check("shops_lat_check", sql`${t.lat} between -90 and 90`),
+    check("shops_lng_check", sql`${t.lng} between -180 and 180`),
+  ]
+)
+
+/** O acesso à loja sempre passa por aqui, para que operadores entrem sem mudar as regras. */
+export const shopMembers = pgTable(
+  "shop_members",
+  {
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: shopRole("role").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.shopId, t.userId] }), index("shop_members_user_idx").on(t.userId)]
+)
+
+export const shopSpecialties = pgTable(
+  "shop_specialties",
+  {
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    specialty: text("specialty").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.shopId, t.specialty] }), index("shop_specialties_specialty_idx").on(t.specialty)]
+)
+
+export const catalogItems = pgTable(
+  "catalog_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    kind: catalogKind("kind").notNull(),
+    specialty: text("specialty").notNull(),
+    /** Tipo padronizado, para comparar o mesmo serviço entre lojas. Nulo em produtos e em "outro serviço". */
+    serviceType: text("service_type"),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    priceType: priceType("price_type").notNull(),
+    /** Em centavos. Nulo somente quando o preço é sob orçamento. */
+    priceCents: integer("price_cents"),
+    /** O valor tabelado pode mudar conforme o veículo e a gravidade do problema. */
+    priceVaries: boolean("price_varies").notNull().default(false),
+    durationMinutes: integer("duration_minutes"),
+    warrantyDays: integer("warranty_days"),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("catalog_items_shop_idx").on(t.shopId),
+    index("catalog_items_service_type_idx").on(t.serviceType),
+    check("catalog_items_price_check", sql`(${t.priceType} = 'quote') = (${t.priceCents} is null)`),
+  ]
+)
+
+export const catalogMedia = pgTable(
+  "catalog_media",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    kind: mediaKind("kind").notNull(),
+    url: text("url").notNull(),
+    position: integer("position").notNull(),
+  },
+  (t) => [uniqueIndex("catalog_media_position_idx").on(t.itemId, t.position)]
+)
+
+export const shopsRelations = relations(shops, ({ many }) => ({
+  specialties: many(shopSpecialties),
+  members: many(shopMembers),
+  items: many(catalogItems),
+}))
+
+export const shopMembersRelations = relations(shopMembers, ({ one }) => ({
+  shop: one(shops, { fields: [shopMembers.shopId], references: [shops.id] }),
+}))
+
+export const shopSpecialtiesRelations = relations(shopSpecialties, ({ one }) => ({
+  shop: one(shops, { fields: [shopSpecialties.shopId], references: [shops.id] }),
+}))
+
+export const catalogItemsRelations = relations(catalogItems, ({ one, many }) => ({
+  shop: one(shops, { fields: [catalogItems.shopId], references: [shops.id] }),
+  media: many(catalogMedia),
+}))
+
+export const catalogMediaRelations = relations(catalogMedia, ({ one }) => ({
+  item: one(catalogItems, { fields: [catalogMedia.itemId], references: [catalogItems.id] }),
+}))

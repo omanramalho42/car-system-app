@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useI18n } from "@/lib/i18n"
 import { currentOdometer, formatKm } from "@/lib/mileage"
 import { vehicleStore, type PersonalVehicle } from "@/lib/vehicle-store"
 
@@ -19,6 +20,7 @@ export function parseKm(text: string) {
 }
 
 export function OdometerForm({ vehicle }: { vehicle: PersonalVehicle }) {
+  const { t } = useI18n()
   const [text, setText] = useState("")
   const current = currentOdometer(vehicle)
   const km = parseKm(text)
@@ -30,26 +32,26 @@ export function OdometerForm({ vehicle }: { vehicle: PersonalVehicle }) {
         event.preventDefault()
         if (km === null) return
         vehicleStore.setOdometer(vehicle.makeId, vehicle.modelId, vehicle.year, km)
-        toast.success("Quilometragem atualizada!")
+        toast.success(t("Quilometragem atualizada!"))
         setText("")
       }}
     >
       <div className="flex min-w-40 flex-1 flex-col gap-1.5 sm:max-w-64">
         <Label htmlFor="odometer" className="text-sm text-foreground">
-          Quilometragem atual
+          {t("Quilometragem atual")}
         </Label>
         <Input
           id="odometer"
           inputMode="numeric"
           autoComplete="off"
-          placeholder={current === null ? "Ex: 72.000" : formatKm(current)}
+          placeholder={current === null ? t("Ex: {km}", { km: formatKm(72000) }) : formatKm(current)}
           value={text}
           onChange={(event) => setText(event.target.value)}
           className="h-11 bg-input text-foreground sm:h-10"
         />
       </div>
       <Button type="submit" disabled={km === null} className="h-11 sm:h-10">
-        Atualizar
+        {t("Atualizar")}
       </Button>
     </form>
   )

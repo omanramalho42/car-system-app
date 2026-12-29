@@ -7,6 +7,7 @@ import { VehicleImage } from "@/components/vehicle-image"
 import { vehicleStore, usePersonalVehicles } from "@/lib/vehicle-store"
 import { toast } from "sonner"
 import Link from "next/link"
+import { useI18n } from "@/lib/i18n"
 
 interface VehicleCardProps {
   makeId: number
@@ -23,6 +24,7 @@ export function VehicleCard({
   modelName,
   year,
 }: VehicleCardProps) {
+  const { t } = useI18n()
   const vehicles = usePersonalVehicles()
   const isPersonal = vehicles.some(
     (v) => v.makeId === makeId && v.modelId === modelId && v.year === year
@@ -33,7 +35,7 @@ export function VehicleCard({
     e.stopPropagation()
     if (isPersonal) {
       vehicleStore.removeVehicle(makeId, modelId, year)
-      toast.success(`${makeName} ${modelName} removido dos seus veiculos`)
+      toast.success(t("{name} removido dos seus veículos", { name: `${makeName} ${modelName}` }))
     } else {
       vehicleStore.addVehicle({
         makeId,
@@ -43,7 +45,7 @@ export function VehicleCard({
         year,
         vehicleType: "Passenger Car",
       })
-      toast.success(`${makeName} ${modelName} adicionado aos seus veiculos!`)
+      toast.success(t("{name} adicionado aos seus veículos!", { name: `${makeName} ${modelName}` }))
     }
   }
 
@@ -60,14 +62,14 @@ export function VehicleCard({
             className="transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-card/90 via-card/20 to-transparent" />
-          <div className="absolute right-3 top-3 flex gap-2">
+          <div className="absolute end-3 top-3 flex gap-2">
             {isPersonal && (
               <Badge className="bg-primary/90 text-primary-foreground backdrop-blur-sm">
-                Meu Veiculo
+                {t("Meu Veículo")}
               </Badge>
             )}
           </div>
-          <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
+          <div className="absolute bottom-3 start-3 end-3 flex items-end justify-between">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-foreground/70">
                 {makeName}
@@ -89,26 +91,26 @@ export function VehicleCard({
           {isPersonal ? (
             <>
               <HeartOff className="h-4 w-4" />
-              <span className="hidden min-[480px]:inline">Remover</span>
+              <span className="hidden min-[480px]:inline">{t("Remover")}</span>
             </>
           ) : (
             <>
               <Heart className="h-4 w-4" />
-              <span className="hidden min-[480px]:inline">Meu Veiculo</span>
+              <span className="hidden min-[480px]:inline">{t("Meu Veículo")}</span>
             </>
           )}
         </Button>
         <Link href={`/veiculos/${vehicleKey}`}>
           <Button variant="outline" size="sm" className="gap-2">
             <Eye className="h-4 w-4" />
-            <span className="hidden sm:inline">Ver</span>
+            <span className="hidden sm:inline">{t("Ver")}</span>
           </Button>
         </Link>
         {isPersonal && (
           <Link href={`/meus-veiculos/${vehicleKey}`}>
             <Button variant="outline" size="sm" className="gap-2">
               <ExternalLink className="h-4 w-4" />
-              <span className="hidden sm:inline">Gerenciar</span>
+              <span className="hidden sm:inline">{t("Gerenciar")}</span>
             </Button>
           </Link>
         )}

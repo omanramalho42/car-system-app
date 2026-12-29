@@ -4,6 +4,8 @@ import { ExternalLink } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import type { CatalogDetails } from "@/lib/catalog"
+import { fuelLabels, transmissionLabels } from "@/lib/catalog/specs"
+import { msg, useI18n } from "@/lib/i18n"
 import { formatKm, getMileageReminders } from "@/lib/mileage"
 import { getVehicleInsights, type InsightOrigin, type VehicleInsight } from "@/lib/vehicle-insights"
 import type { PersonalVehicle } from "@/lib/vehicle-store"
@@ -12,14 +14,11 @@ import { OdometerForm } from "./odometer-form"
 import { VersionSelect } from "./version-select"
 
 const originLabels: Record<InsightOrigin, string> = {
-  fabricante: "Dado da montadora",
-  recall: "Recall",
-  imprensa: "Imprensa especializada",
-  donos: "Relato de donos",
+  fabricante: msg("Dado da montadora"),
+  recall: msg("Recall"),
+  imprensa: msg("Imprensa especializada"),
+  donos: msg("Relato de donos"),
 }
-
-const formatPrice = (value: number) =>
-  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })
 
 interface Props {
   makeName: string
@@ -33,6 +32,7 @@ interface Props {
 
 /** Tudo o que se sabe do modelo: versao, preco, problemas conhecidos, pecas dificeis e revisoes. */
 export function ModelSheet({ makeName, modelName, year, vehicle, catalog, version, onVersionChange }: Props) {
+  const { t } = useI18n()
   const insights = getVehicleInsights({ makeName, modelName, year, version })
   const problems = insights.filter((i) => i.kind === "problem")
   const rareParts = insights.filter((i) => i.kind === "rare-part")
@@ -43,17 +43,19 @@ export function ModelSheet({ makeName, modelName, year, vehicle, catalog, versio
       <VersionSection catalog={catalog} version={version} onVersionChange={onVersionChange} />
 
       {insights.length === 0 ? (
-        <Section title="Problemas e revisões">
+        <Section title={t("Problemas e revisões")}>
           <p className="text-sm text-muted-foreground">
-            Ainda não pesquisamos {makeName} {modelName} {year}. Isso não quer dizer que o carro não tenha problemas
-            conhecidos. O manual traz o plano de revisões da montadora.
+            {t(
+              "Ainda não pesquisamos {car}. Isso não quer dizer que o carro não tenha problemas conhecidos. O manual traz o plano de revisões da montadora.",
+              { car: `${makeName} ${modelName} ${year}` }
+            )}
           </p>
         </Section>
       ) : (
         <>
-          <Section title="Revisões por quilometragem">
+          <Section title={t("Revisões por quilometragem")}>
             {maintenance.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum intervalo pesquisado para esta versão.</p>
+              <p className="text-sm text-muted-foreground">{t("Nenhum intervalo pesquisado para esta versão.")}</p>
             ) : (
               <div className="flex flex-col gap-4">
                 {vehicle && (
@@ -66,17 +68,17 @@ export function ModelSheet({ makeName, modelName, year, vehicle, catalog, versio
               </div>
             )}
           </Section>
-          <Section title="Problemas conhecidos">
+          <Section title={t("Problemas conhecidos")}>
             {problems.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Nenhum problema pesquisado para esta versão. Pode haver outros que não estão aqui.
+                {t("Nenhum problema pesquisado para esta versão. Pode haver outros que não estão aqui.")}
               </p>
             ) : (
               <InsightList items={problems} />
             )}
           </Section>
           {rareParts.length > 0 && (
-            <Section title="Peças difíceis de achar">
+            <Section title={t("Peças difíceis de achar")}>
               <InsightList items={rareParts} />
             </Section>
           )}
@@ -96,20 +98,21 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function InsightList({ items }: { items: VehicleInsight[] }) {
+  const { t } = useI18n()
   return (
     <ul className="flex flex-col divide-y divide-border">
       {items.map((item) => (
         <li key={item.id} className="flex flex-col gap-1.5 py-4 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
-            <Badge variant={item.origin === "recall" ? "destructive" : "outline"}>{originLabels[item.origin]}</Badge>
+            <Badge variant={item.origin === "recall" ? "destructive" : "outline"}>{t(originLabels[item.origin])}</Badge>
           </div>
           {(item.appliesTo || item.everyKm || item.typicalKm) && (
             <p className="text-sm text-foreground">
               {[
                 item.appliesTo,
-                item.everyKm && `a cada ${formatKm(item.everyKm)}`,
-                item.typicalKm && `relatos a partir de ${formatKm(item.typicalKm)}`,
+                item.everyKm && t("a cada {km}", { km: formatKm(item.everyKm) }),
+                item.typicalKm && t("relatos a partir de {km}", { km: formatKm(item.typicalKm) }),
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -132,16 +135,18 @@ function InsightList({ items }: { items: VehicleInsight[] }) {
 }
 
 function VersionSection({ catalog, version, onVersionChange }: Pick<Props, "catalog" | "version" | "onVersionChange">) {
+  const { t, formatCurrency } = useI18n()
+  const formatPrice = (value: number) => formatCurrency(value, { maximumFractionDigits: 0 })
   const { details, loading, failed } = catalog
   if (!details) {
     return (
-      <Section title="Versão e preço">
+      <Section title={t("Versão e preço")}>
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {loading
-            ? "Carregando versões..."
+            ? t("Carregando versões...")
             : failed
-              ? "Não foi possível carregar as versões. Recarregue a página para tentar de novo."
-              : "Este modelo e ano não estão na tabela FIPE."}
+              ? t("Não foi possível carregar as versões. Recarregue a página para tentar de novo.")
+              : t("Este modelo e ano não estão na tabela FIPE.")}
         </p>
       </Section>
     )
@@ -152,35 +157,35 @@ function VersionSection({ catalog, version, onVersionChange }: Pick<Props, "cata
   const specs = selected?.specs
   const rows: [string, string | undefined][] = selected
     ? [
-        ["Preço médio", selected.price === null ? undefined : formatPrice(selected.price)],
-        ["Motor", specs?.engine && `${specs.engine}${specs.turbo ? " turbo" : ""}`],
-        ["Válvulas", specs?.valves?.toString()],
-        ["Potência", specs?.power],
-        ["Combustível", specs?.fuel],
-        ["Câmbio", specs?.transmission],
-        ["Tração", specs?.drive],
+        [t("Preço médio"), selected.price === null ? undefined : formatPrice(selected.price)],
+        [t("Motor"), specs?.engine && `${specs.engine}${specs.turbo ? " turbo" : ""}`],
+        [t("Válvulas"), specs?.valves?.toString()],
+        [t("Potência"), specs?.power],
+        [t("Combustível"), specs?.fuel && t(fuelLabels[specs.fuel])],
+        [t("Câmbio"), specs?.transmission && t(transmissionLabels[specs.transmission])],
+        [t("Tração"), specs?.drive],
       ]
     : [
         [
-          "Preço médio",
+          t("Preço médio"),
           prices.length === 0
             ? undefined
             : Math.min(...prices) === Math.max(...prices)
               ? formatPrice(prices[0])
-              : `${formatPrice(Math.min(...prices))} a ${formatPrice(Math.max(...prices))}`,
+              : t("{from} a {to}", { from: formatPrice(Math.min(...prices)), to: formatPrice(Math.max(...prices)) }),
         ],
-        ["Versões", String(details.versions.length)],
+        [t("Versões"), String(details.versions.length)],
       ]
 
   return (
-    <Section title="Versão e preço">
+    <Section title={t("Versão e preço")}>
       <div className="flex flex-col gap-4">
         <div className="flex max-w-xl flex-col gap-1.5">
-          <Label htmlFor="vehicle-version" className="text-sm text-foreground">Qual é a versão?</Label>
+          <Label htmlFor="vehicle-version" className="text-sm text-foreground">{t("Qual é a versão?")}</Label>
           <VersionSelect id="vehicle-version" details={details} value={selected?.name} onChange={onVersionChange} />
           {!selected && (
             <p className="text-sm text-muted-foreground">
-              Com a versão certa, a lista abaixo mostra só o que vale para o seu motor e câmbio.
+              {t("Com a versão certa, a lista abaixo mostra só o que vale para o seu motor e câmbio.")}
             </p>
           )}
         </div>
@@ -194,7 +199,7 @@ function VersionSection({ catalog, version, onVersionChange }: Pick<Props, "cata
               </div>
             ))}
         </dl>
-        <p className="text-sm text-muted-foreground">Fonte: tabela FIPE, {details.reference}.</p>
+        <p className="text-sm text-muted-foreground">{t("Fonte: tabela FIPE, {reference}.", { reference: details.reference })}</p>
       </div>
     </Section>
   )

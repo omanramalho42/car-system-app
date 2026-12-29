@@ -1,5 +1,6 @@
 import { getVehicleInsights, type VehicleInsight } from "./vehicle-insights"
 import { formatDate } from "./dates"
+import { activeTranslator } from "./i18n/active"
 import { isAlertOverdue, type Alert, type PersonalVehicle } from "./vehicle-store"
 
 /** Quilometragem mais recente entre a informada a mao e a dos abastecimentos. */
@@ -73,27 +74,31 @@ export function getActiveReminders(vehicle: PersonalVehicle) {
   )
 }
 
-export const formatKm = (km: number) => `${Math.round(km).toLocaleString("pt-BR")} km`
+export const formatKm = (km: number) => `${activeTranslator().formatNumber(Math.round(km))} km`
 
 export function reminderText(reminder: MileageReminder) {
+  const { t } = activeTranslator()
+  const due = formatKm(reminder.dueKm)
   switch (reminder.status) {
     case "overdue":
-      return `Passou ${formatKm(-reminder.remainingKm!)} do previsto (${formatKm(reminder.dueKm)})`
+      return t("Passou {km} do previsto ({due})", { km: formatKm(-reminder.remainingKm!), due })
     case "soon":
-      return `Faltam ${formatKm(reminder.remainingKm!)} (aos ${formatKm(reminder.dueKm)})`
+      return t("Faltam {km} (aos {due})", { km: formatKm(reminder.remainingKm!), due })
     case "unknown":
-      return "Sem registro da última vez. Informe a quilometragem em que foi feito."
+      return t("Sem registro da última vez. Informe a quilometragem em que foi feito.")
     case "ok":
-      return `Aos ${formatKm(reminder.dueKm)}, faltam ${formatKm(reminder.remainingKm!)}`
+      return t("Aos {due}, faltam {km}", { due, km: formatKm(reminder.remainingKm!) })
     case "no-odometer":
-      return `A cada ${formatKm(reminder.everyKm)}`
+      return t("A cada {km}", { km: formatKm(reminder.everyKm) })
   }
 }
 
 /** Quando vence um alerta criado pelo dono, por data ou por quilometragem. */
 export function alertDueText(alert: Alert, odometer: number | null) {
-  if (isAlertOverdue(alert)) return `Atrasado desde ${formatDate(alert.dueDate)}`
-  if (isAlertOverdue(alert, odometer)) return `Chegou aos ${formatKm(alert.dueMileage!)}`
-  const km = alert.dueMileage ? ` ou aos ${formatKm(alert.dueMileage)}` : ""
-  return `Vence em ${formatDate(alert.dueDate)}${km}`
+  const { t } = activeTranslator()
+  const date = formatDate(alert.dueDate)
+  if (isAlertOverdue(alert)) return t("Atrasado desde {date}", { date })
+  if (isAlertOverdue(alert, odometer)) return t("Chegou aos {km}", { km: formatKm(alert.dueMileage!) })
+  if (alert.dueMileage) return t("Vence em {date} ou aos {km}", { date, km: formatKm(alert.dueMileage) })
+  return t("Vence em {date}", { date })
 }

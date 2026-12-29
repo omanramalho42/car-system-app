@@ -6,6 +6,7 @@ import { VehicleViewDetail } from "@/components/vehicle-view-detail"
 import { Car, ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/lib/i18n"
 
 interface VehicleData {
   makeId: number
@@ -20,6 +21,7 @@ export default function VehiclePublicPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  const { t } = useI18n()
   const { id } = use(params)
   const vehicles = usePersonalVehicles()
   const [makeId, modelId, year] = id.split("-").map(Number)
@@ -80,14 +82,14 @@ export default function VehiclePublicPage({
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-secondary">
             <Car className="h-10 w-10 text-muted-foreground" />
           </div>
-          <h2 className="text-xl font-bold text-foreground">Veiculo nao encontrado</h2>
+          <h2 className="text-xl font-bold text-foreground">{t("Veículo não encontrado")}</h2>
           <p className="text-sm text-muted-foreground">
-            Nao foi possivel carregar as informacoes deste veiculo
+            {t("Não foi possível carregar as informações deste veículo")}
           </p>
           <Link href="/">
             <Button className="gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Voltar ao Inicio
+              <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+              {t("Voltar ao Início")}
             </Button>
           </Link>
         </div>

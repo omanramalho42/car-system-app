@@ -1,3 +1,5 @@
+import { msg } from "@/lib/i18n/translator"
+
 /** O que o nome da versao na FIPE diz sobre o carro: "ASX 2.0 16V 4x2 Flex Aut." */
 export interface VersionSpecs {
   engine?: string
@@ -11,6 +13,19 @@ export interface VersionSpecs {
 
 export const fuels = ["Flex", "Gasolina", "Diesel", "Híbrido", "Elétrico"] as const
 export type Fuel = (typeof fuels)[number]
+
+/** Textos para `t()`, na tela. */
+export const fuelLabels: Record<Fuel, string> = {
+  Flex: msg("Flex"),
+  Gasolina: msg("Gasolina"),
+  Diesel: msg("Diesel"),
+  Híbrido: msg("Híbrido"),
+  Elétrico: msg("Elétrico"),
+}
+export const transmissionLabels: Record<"Automático" | "Manual", string> = {
+  Automático: msg("Câmbio automático"),
+  Manual: msg("Câmbio manual"),
+}
 
 export function parseSpecs(version: string): VersionSpecs {
   const text = version

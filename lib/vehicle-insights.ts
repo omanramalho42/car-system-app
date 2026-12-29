@@ -199,7 +199,8 @@ const entries: Entry[] = [
     kind: "maintenance",
     models: ["Mitsubishi L200 Triton", "Mitsubishi Pajero Sport", "Mitsubishi Pajero Full"],
     to: 2020,
-    version: /\bAut\b/i,
+    // Varias versoes da L200 e da Pajero nao dizem o cambio no nome; essas mostram o item com `appliesTo`.
+    version: /\bAut\b|^(?!.*Mec\b)/i,
     title: "Óleo do câmbio automático",
     description: "Troca indicada a cada 80.000 km. Na L200 Triton Sport a partir da linha 2021, o prazo passa a 100.000 km.",
     everyKm: 80000,
