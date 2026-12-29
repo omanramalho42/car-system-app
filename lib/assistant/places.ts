@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n/translator"
 import type { PlaceKind } from "./tools"
 
 export interface Place {
@@ -14,13 +15,13 @@ export interface Place {
 }
 
 export const placeLabels: Record<PlaceKind, string> = {
-  dealership: "Concessionárias e lojas de carros",
-  car_wash: "Lava-jatos",
-  mechanic: "Oficinas",
-  tires: "Lojas de pneus",
-  parts: "Autopeças",
-  fuel: "Postos de combustível",
-  charging: "Pontos de recarga",
+  dealership: msg("Concessionárias e lojas de carros"),
+  car_wash: msg("Lava-jatos"),
+  mechanic: msg("Oficinas"),
+  tires: msg("Lojas de pneus"),
+  parts: msg("Autopeças"),
+  fuel: msg("Postos de combustível"),
+  charging: msg("Pontos de recarga"),
 }
 
 export type PlacesError = "location_denied" | "city_not_found" | "unavailable"

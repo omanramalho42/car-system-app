@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { BetaContentBlockParam, BetaMessageParam, BetaToolResultBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages"
-import { averageConsumption, formatConsumption } from "@/lib/fuel"
+import { averageConsumption } from "@/lib/fuel"
+import { msg, useI18n } from "@/lib/i18n"
 import { localToday } from "@/lib/dates"
 import { manualKey } from "@/lib/manual/manager"
 import { usePersonalVehicles, vehicleStore } from "@/lib/vehicle-store"
@@ -37,32 +38,32 @@ const MAX_ROUNDS = 8
 const MAX_BODY = 4_200_000
 
 const attachmentErrors: Record<AttachmentError, string> = {
-  unsupported: "Só consigo ler fotos e arquivos PDF.",
-  pdf_too_large: "Esse PDF é grande demais para mim. O limite é 2,5 MB. Para o manual do carro, use a aba Manual do veículo.",
-  unreadable: "Não consegui abrir essa foto. Tente tirar outra ou enviar em JPG ou PNG.",
+  unsupported: msg("Só consigo ler fotos e arquivos PDF."),
+  pdf_too_large: msg("Esse PDF é grande demais para mim. O limite é 2,5 MB. Para o manual do carro, use a aba Manual do veículo."),
+  unreadable: msg("Não consegui abrir essa foto. Tente tirar outra ou enviar em JPG ou PNG."),
 }
 
 const placesErrors: Record<PlacesError, string> = {
-  location_denied: "Não tenho acesso à sua localização. Me diga a cidade ou o bairro, por exemplo: lava-jato em Goiânia.",
-  city_not_found: "Não encontrei esse lugar no mapa. Tente escrever a cidade e o estado.",
-  unavailable: "O mapa não respondeu agora. Tente de novo em alguns instantes.",
+  location_denied: msg("Não tenho acesso à sua localização. Me diga a cidade ou o bairro, por exemplo: lava-jato em Goiânia."),
+  city_not_found: msg("Não encontrei esse lugar no mapa. Tente escrever a cidade e o estado."),
+  unavailable: msg("O mapa não respondeu agora. Tente de novo em alguns instantes."),
 }
 
 const serverErrors: Record<string, string> = {
-  busy: "Estou com muitos pedidos agora. Tente de novo em um minuto.",
-  access_denied: "O código de acesso não vale mais. Informe o código de novo.",
-  not_configured: "A minha inteligência artificial está desligada no momento.",
-  too_long: "Nossa conversa ficou grande demais. Comece uma nova pelo botão no topo.",
+  busy: msg("Estou com muitos pedidos agora. Tente de novo em um minuto."),
+  access_denied: msg("O código de acesso não vale mais. Informe o código de novo."),
+  not_configured: msg("A minha inteligência artificial está desligada no momento."),
+  too_long: msg("Nossa conversa ficou grande demais. Comece uma nova pelo botão no topo."),
 }
-const CONNECTION_ERROR = "Não consegui responder agora. Verifique a conexão e tente de novo."
+const CONNECTION_ERROR = msg("Não consegui responder agora. Verifique a conexão e tente de novo.")
 
-const HELP = `Sem a inteligência artificial ligada, eu entendo comandos simples. Experimente:
+const HELP = msg(`Sem a inteligência artificial ligada, eu entendo comandos simples. Experimente:
 "abasteci 40 litros por 250 reais com 82.000 km"
 "gastei 300 reais na revisão"
 "me lembre de trocar o óleo com 80 mil km"
 "manual: pressão dos pneus"
 "lava-jato em Goiânia"
-"meus alertas" ou "resumo dos gastos"`
+"meus alertas" ou "resumo dos gastos"`)
 
 class ServerError extends Error {}
 
@@ -96,6 +97,8 @@ function buildContext() {
 
 export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
   const vehicles = usePersonalVehicles()
+  const i18n = useI18n()
+  const { t, formatNumber, formatCurrency } = i18n
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [busy, setBusy] = useState(false)
   const [ai, setAi] = useState<AiStatus>("checking")
@@ -142,7 +145,7 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
   const showPlaces = async (kind: Parameters<typeof findPlaces>[0], city?: string) => {
     const result = await findPlaces(kind, city)
     if ("places" in result && result.places.length) {
-      add({ role: "assistant", text: "", places: { label: placeLabels[kind], items: result.places } })
+      add({ role: "assistant", text: "", places: { label: t(placeLabels[kind]), items: result.places } })
     }
     return result
   }
@@ -186,7 +189,7 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
       }
       case "find_places": {
         const result = await showPlaces(data.kind as Parameters<typeof findPlaces>[0], data.city)
-        if ("error" in result) return { content: placesErrors[result.error], is_error: true }
+        if ("error" in result) return { content: t(placesErrors[result.error]), is_error: true }
         return { content: result.places.length ? JSON.stringify(result.places) : "Nenhum lugar encontrado no OpenStreetMap nessa região." }
       }
     }
@@ -228,8 +231,8 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
 
         if (reply.stop_reason === "refusal") {
           history.current.length = start
-          if (bubble) update(bubble, { text: "Não posso ajudar com isso." })
-          else add({ role: "assistant", text: "Não posso ajudar com isso." })
+          if (bubble) update(bubble, { text: t("Não posso ajudar com isso.") })
+          else add({ role: "assistant", text: t("Não posso ajudar com isso.") })
           return
         }
         const calls = reply.content.filter((b) => b.type === "tool_use")
@@ -257,59 +260,60 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
           { role: "user", content: results }
         )
       }
-      add({ role: "assistant", text: "Precisei parar por aqui. Pode me pedir para continuar.", error: true })
+      add({ role: "assistant", text: t("Precisei parar por aqui. Pode me pedir para continuar."), error: true })
     } catch (error) {
       if (controller.signal.aborted) return
       // Sem isso, uma mensagem que o servidor recusa seria reenviada em toda pergunta seguinte.
       if (history.current.length === start + 1) history.current.length = start
       const code = error instanceof ServerError ? error.message : ""
       if (!code) console.error("Assistente: resposta interrompida", error)
-      add({ role: "assistant", text: serverErrors[code] ?? CONNECTION_ERROR, error: true })
+      const message = serverErrors[code] ?? CONNECTION_ERROR
+      add({ role: "assistant", text: t(message), error: true })
     }
   }
 
   async function runLocal(text: string, hasFiles: boolean) {
     if (hasFiles) {
-      return say("Para ler fotos e comprovantes, preciso da inteligência artificial ligada. Por enquanto, me diga os valores e eu registro.")
+      return say(t("Para ler fotos e comprovantes, preciso da inteligência artificial ligada. Por enquanto, me diga os valores e eu registro."))
     }
     const intent = parseLocal(text)
     const needsVehicle = intent.type === "action" || intent.type === "summary" || intent.type === "manual"
     if (needsVehicle && vehicleStore.getSnapshot().length === 0) {
-      return say("Você ainda não tem um carro salvo. Escolha o seu na tela Explorar e volte aqui.")
+      return say(t("Você ainda não tem um carro salvo. Escolha o seu na tela Explorar e volte aqui."))
     }
     switch (intent.type) {
       case "action": {
-        say("Confira os dados antes de salvar.")
+        say(t("Confira os dados antes de salvar."))
         const result = await proposeAction(intent.name, { ...intent.draft, vehicle: guessVehicle(text) })
         if (result === CLOSED) return
-        return say(result.startsWith("Salvo") ? "Prontinho, está salvo!" : "Tudo bem, não salvei nada.")
+        return say(result.startsWith("Salvo") ? t("Prontinho, está salvo!") : t("Tudo bem, não salvei nada."))
       }
       case "places": {
         const result = await showPlaces(intent.kind, intent.city)
-        if ("error" in result) return say(placesErrors[result.error])
+        if ("error" in result) return say(t(placesErrors[result.error]))
         const count = result.places.length
         return say(
           count === 0
-            ? "Não encontrei nenhum nessa região do mapa."
-            : "Estes são os que encontrei. Confirme o horário antes de sair."
+            ? t("Não encontrei nenhum nessa região do mapa.")
+            : t("Estes são os que encontrei. Confirme o horário antes de sair.")
         )
       }
       case "manual": {
         const vehicle = guessVehicle(text)
-        if (!vehicle) return say("De qual carro? Escreva o modelo junto, ou abra a tela dele e pergunte de novo.")
-        if (intent.query.length < 2) return say("O que você quer procurar? Por exemplo: manual pressão dos pneus.")
+        if (!vehicle) return say(t("De qual carro? Escreva o modelo junto, ou abra a tela dele e pergunte de novo."))
+        if (intent.query.length < 2) return say(t("O que você quer procurar? Por exemplo: manual pressão dos pneus."))
         const found = await lookUpManual(vehicle, intent.query)
-        if (!found) return say("O manual desse carro ainda não está guardado aqui. Baixe ou envie o PDF na aba Manual do veículo.")
-        if (!found.hits.length) return say("Não achei isso no manual. Tente uma ou duas palavras, como óleo ou bateria.")
-        return say(`Encontrei no manual, na página ${found.hits[0].page}.`, {
+        if (!found) return say(t("O manual desse carro ainda não está guardado aqui. Baixe ou envie o PDF na aba Manual do veículo."))
+        if (!found.hits.length) return say(t("Não achei isso no manual. Tente uma ou duas palavras, como óleo ou bateria."))
+        return say(t("Encontrei no manual, na página {page}.", { page: found.hits[0].page }), {
           manual: { vehicle, query: intent.query, hits: found.hits },
         })
       }
       case "alerts": {
-        const reminders = getReminders(vehicleStore.getSnapshot())
+        const reminders = getReminders(vehicleStore.getSnapshot(), i18n)
         const pending = vehicleStore.getSnapshot().flatMap((v) => v.alerts.filter((a) => !a.completed))
         if (reminders.length) return say(reminders.map((r) => r.text).join("\n"))
-        return say(pending.length ? `Nada atrasado. Alertas pendentes: ${pending.map((a) => a.title).join(", ")}.` : "Nenhum alerta pendente. Tudo em dia!")
+        return say(pending.length ? t("Nada atrasado. Alertas pendentes: {titles}.", { titles: pending.map((a) => a.title).join(", ") }) : t("Nenhum alerta pendente. Tudo em dia!"))
       }
       case "summary":
         return say(
@@ -317,28 +321,35 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
             .getSnapshot()
             .map((v) => {
               const total = [...v.fuelRecords, ...v.invoices].reduce((sum, r) => sum + r.cost, 0)
-              const money = total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-              return `${vehicleName(v)}: ${money} em combustível e notas. Consumo médio: ${formatConsumption(averageConsumption(v.fuelRecords))}.`
+              const average = averageConsumption(v.fuelRecords)
+              const values = { name: vehicleName(v), total: formatCurrency(total) }
+              return average === null
+                ? t("{name}: {total} em combustível e notas.", values)
+                : t("{name}: {total} em combustível e notas. Consumo médio: {average} km/L.", {
+                    ...values,
+                    average: formatNumber(average, { maximumFractionDigits: 1 }),
+                  })
             })
             .join("\n")
         )
       case "help":
-        return add({ role: "assistant", text: HELP })
+        return add({ role: "assistant", text: t(HELP) })
     }
   }
 
-  const send = async (text: string, files: File[]) => {
+  /** `command` é o pedido em português, para as sugestões funcionarem sem IA em qualquer idioma. */
+  const send = async (text: string, files: File[], command = text) => {
     if (busy || (!text.trim() && !files.length)) return
     setBusy(true)
     add({ role: "user", text: text.trim(), files: files.map((f) => f.name) })
     try {
-      if (ai !== "on") return void (await runLocal(text, files.length > 0))
+      if (ai !== "on") return void (await runLocal(command, files.length > 0))
       const attachments = await Promise.all(files.map(toContentBlock))
-      await runAi(text.trim() || "Veja o anexo e me diga o que dá para registrar.", attachments)
+      await runAi(text.trim() || t("Veja o anexo e me diga o que dá para registrar."), attachments)
     } catch (error) {
       if (!(error instanceof AttachmentFailure)) console.error("Assistente: falha", error)
       const text = error instanceof AttachmentFailure ? attachmentErrors[error.code] : CONNECTION_ERROR
-      add({ role: "assistant", text, error: true })
+      add({ role: "assistant", text: t(text), error: true })
     } finally {
       setBusy(false)
     }

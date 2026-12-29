@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { msg, useI18n } from "@/lib/i18n"
 import { manualKey } from "@/lib/manual/manager"
 import { vehicleName } from "@/lib/assistant/reminders"
 import type { ActionInput } from "@/lib/assistant/run-tools"
@@ -25,74 +26,74 @@ interface Field {
 
 const cards: Record<ActionName, { title: string; icon: typeof Fuel; fields: Field[] }> = {
   save_fuel: {
-    title: "Abastecimento",
+    title: msg("Abastecimento"),
     icon: Fuel,
     fields: [
-      { name: "date", label: "Data", type: "date" },
-      { name: "cost", label: "Total (R$)", type: "number" },
-      { name: "liters", label: "Litros", type: "number" },
-      { name: "odometer", label: "Quilometragem", type: "number" },
+      { name: "date", label: msg("Data"), type: "date" },
+      { name: "cost", label: msg("Total (R$)"), type: "number" },
+      { name: "liters", label: msg("Litros"), type: "number" },
+      { name: "odometer", label: msg("Quilometragem"), type: "number" },
       {
         name: "fuelType",
-        label: "Combustível",
+        label: msg("Combustível"),
         type: "select",
-        options: { gasolina: "Gasolina", etanol: "Etanol", diesel: "Diesel", gnv: "GNV", eletrico: "Elétrico" },
+        options: { gasolina: msg("Gasolina"), etanol: msg("Etanol"), diesel: msg("Diesel"), gnv: msg("GNV"), eletrico: msg("Elétrico") },
       },
-      { name: "station", label: "Posto (opcional)", type: "text", optional: true },
+      { name: "station", label: msg("Posto (opcional)"), type: "text", optional: true },
     ],
   },
   save_expense: {
-    title: "Nota ou gasto",
+    title: msg("Nota ou gasto"),
     icon: FileText,
     fields: [
-      { name: "title", label: "O que foi", type: "text", wide: true },
-      { name: "date", label: "Data", type: "date" },
-      { name: "cost", label: "Total (R$)", type: "number" },
+      { name: "title", label: msg("O que foi"), type: "text", wide: true },
+      { name: "date", label: msg("Data"), type: "date" },
+      { name: "cost", label: msg("Total (R$)"), type: "number" },
       {
         name: "category",
-        label: "Categoria",
+        label: msg("Categoria"),
         type: "select",
         options: {
-          repair: "Conserto",
-          parts: "Peças",
-          insurance: "Seguro",
-          inspection: "Inspeção",
-          fuel: "Combustível",
-          other: "Outro",
+          repair: msg("Conserto"),
+          parts: msg("Peças"),
+          insurance: msg("Seguro"),
+          inspection: msg("Inspeção"),
+          fuel: msg("Combustível"),
+          other: msg("Outro"),
         },
       },
-      { name: "vendor", label: "Loja (opcional)", type: "text", optional: true },
-      { name: "description", label: "Detalhes (opcional)", type: "textarea", optional: true, wide: true },
+      { name: "vendor", label: msg("Loja (opcional)"), type: "text", optional: true },
+      { name: "description", label: msg("Detalhes (opcional)"), type: "textarea", optional: true, wide: true },
     ],
   },
   create_alert: {
-    title: "Lembrete",
+    title: msg("Lembrete"),
     icon: Bell,
     fields: [
-      { name: "title", label: "Lembrar de", type: "text", wide: true },
-      { name: "dueDate", label: "Data limite", type: "date" },
-      { name: "dueMileage", label: "Ou com (km, opcional)", type: "number", optional: true },
+      { name: "title", label: msg("Lembrar de"), type: "text", wide: true },
+      { name: "dueDate", label: msg("Data limite"), type: "date" },
+      { name: "dueMileage", label: msg("Ou com (km, opcional)"), type: "number", optional: true },
       {
         name: "type",
-        label: "Tipo",
+        label: msg("Tipo"),
         type: "select",
-        options: { maintenance: "Manutenção", inspection: "Inspeção", insurance: "Seguro", other: "Outro" },
+        options: { maintenance: msg("Manutenção"), inspection: msg("Inspeção"), insurance: msg("Seguro"), other: msg("Outro") },
       },
       {
         name: "severity",
-        label: "Gravidade",
+        label: msg("Gravidade"),
         type: "select",
-        options: { attention: "Atenção", critical: "Crítico" },
+        options: { attention: msg("Atenção"), critical: msg("Crítico") },
       },
-      { name: "description", label: "Detalhes (opcional)", type: "textarea", optional: true, wide: true },
+      { name: "description", label: msg("Detalhes (opcional)"), type: "textarea", optional: true, wide: true },
     ],
   },
   save_note: {
-    title: "Anotação",
+    title: msg("Anotação"),
     icon: StickyNote,
     fields: [
-      { name: "title", label: "Título", type: "text", wide: true },
-      { name: "content", label: "Texto", type: "textarea", wide: true },
+      { name: "title", label: msg("Título"), type: "text", wide: true },
+      { name: "content", label: msg("Texto"), type: "textarea", wide: true },
     ],
   },
 }
@@ -109,6 +110,7 @@ export function ActionCard({
   vehicles: PersonalVehicle[]
   onFinish: (input: ActionInput | null) => void
 }) {
+  const { t } = useI18n()
   const id = useId()
   const { title, icon: Icon, fields } = cards[action.name]
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -123,7 +125,7 @@ export function ActionCard({
     return (
       <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
         {action.status === "saved" ? <Check className="h-4 w-4 text-primary" /> : <Icon className="h-4 w-4" />}
-        {title} {action.status === "saved" ? "· salvo" : "· cancelado"}
+        {t(title)} · {action.status === "saved" ? t("salvo") : t("cancelado")}
       </div>
     )
   }
@@ -138,18 +140,18 @@ export function ActionCard({
     }
     const parsed = actionSchemas[action.name].safeParse(input)
     if (parsed.success) onFinish(parsed.data)
-    else setError("Confira os campos: algum valor está faltando ou é inválido.")
+    else setError(t("Confira os campos: algum valor está faltando ou é inválido."))
   }
 
   return (
     <form onSubmit={submit} className="rounded-xl border border-primary/40 bg-card p-3">
       <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <Icon className="h-4 w-4 text-primary" />
-        {title}
+        {t(title)}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <div className="col-span-2 flex flex-col gap-1">
-          <Label htmlFor={`${id}-vehicle`} className="text-xs text-muted-foreground">Veículo</Label>
+          <Label htmlFor={`${id}-vehicle`} className="text-xs text-muted-foreground">{t("Veículo")}</Label>
           <select
             id={`${id}-vehicle`}
             required
@@ -157,7 +159,7 @@ export function ActionCard({
             onChange={(e) => set("vehicle", e.target.value)}
             className={selectClass}
           >
-            <option value="" disabled>Escolha o veículo</option>
+            <option value="" disabled>{t("Escolha o veículo")}</option>
             {vehicles.map((v) => (
               <option key={manualKey(v)} value={manualKey(v)}>{vehicleName(v)}</option>
             ))}
@@ -173,14 +175,14 @@ export function ActionCard({
           }
           return (
             <div key={field.name} className={cn("flex min-w-0 flex-col gap-1", field.wide && "col-span-2")}>
-              <Label htmlFor={props.id} className="text-xs text-muted-foreground">{field.label}</Label>
+              <Label htmlFor={props.id} className="text-xs text-muted-foreground">{t(field.label)}</Label>
               {field.type === "textarea" ? (
                 <Textarea {...props} className="min-h-14 bg-input" />
               ) : field.type === "select" ? (
                 <select {...props} className={selectClass}>
-                  <option value="" disabled>Escolha</option>
+                  <option value="" disabled>{t("Escolha")}</option>
                   {Object.entries(field.options!).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
+                    <option key={value} value={value}>{t(label)}</option>
                   ))}
                 </select>
               ) : (
@@ -197,8 +199,8 @@ export function ActionCard({
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
       <div className="mt-3 flex gap-2">
-        <Button type="submit" size="sm" className="flex-1">Salvar</Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => onFinish(null)}>Cancelar</Button>
+        <Button type="submit" size="sm" className="flex-1">{t("Salvar")}</Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => onFinish(null)}>{t("Cancelar")}</Button>
       </div>
     </form>
   )

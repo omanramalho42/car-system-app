@@ -1,4 +1,5 @@
 import { averageConsumption } from "@/lib/fuel"
+import type { Translator } from "@/lib/i18n/translator"
 import { manualKey } from "@/lib/manual/manager"
 import { isAlertOverdue, type PersonalVehicle } from "@/lib/vehicle-store"
 
@@ -18,7 +19,7 @@ export function currentOdometer(vehicle: PersonalVehicle) {
 }
 
 /** Avisos que a mascote dá por conta própria, sem IA. */
-export function getReminders(vehicles: PersonalVehicle[]): Reminder[] {
+export function getReminders(vehicles: PersonalVehicle[], { t, formatNumber }: Translator): Reminder[] {
   return vehicles.flatMap((vehicle) => {
     const key = manualKey(vehicle)
     const name = `${vehicle.makeName} ${vehicle.modelName}`
@@ -30,15 +31,15 @@ export function getReminders(vehicles: PersonalVehicle[]): Reminder[] {
       if (alert.completed) continue
       const left = alert.dueMileage && odometer ? alert.dueMileage - odometer : null
       if (left !== null && left <= 0) {
-        reminders.push({ id: alert.id, href, text: `${name}: "${alert.title}" já passou da quilometragem prevista.` })
+        reminders.push({ id: alert.id, href, text: t('{name}: "{title}" já passou da quilometragem prevista.', { name, title: alert.title }) })
       } else if (left !== null && left <= NOTICE_KM) {
         reminders.push({
           id: alert.id,
           href,
-          text: `${name}: faltam ${left.toLocaleString("pt-BR")} km para "${alert.title}".`,
+          text: t('{name}: faltam {km} km para "{title}".', { name, km: formatNumber(left), title: alert.title }),
         })
       } else if (isAlertOverdue(alert)) {
-        reminders.push({ id: alert.id, href, text: `${name}: "${alert.title}" está atrasado.` })
+        reminders.push({ id: alert.id, href, text: t('{name}: "{title}" está atrasado.', { name, title: alert.title }) })
       }
     }
 
@@ -52,7 +53,7 @@ export function getReminders(vehicles: PersonalVehicle[]): Reminder[] {
         reminders.push({
           id: `consumption-${key}-${records.at(-1)!.id}`,
           href,
-          text: `${name}: o consumo piorou ${drop}% nos últimos abastecimentos. Vale checar pneus, filtro de ar e velas.`,
+          text: t("{name}: o consumo piorou {drop}% nos últimos abastecimentos. Vale checar pneus, filtro de ar e velas.", { name, drop }),
         })
       }
     }

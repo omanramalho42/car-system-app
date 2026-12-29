@@ -14,6 +14,7 @@ import {
 import { VehiclePagination } from "@/components/vehicle-pagination"
 import { setListHref } from "@/lib/list-location"
 import { Car } from "lucide-react"
+import { useI18n } from "@/lib/i18n"
 
 interface VehicleModel {
   makeId: number
@@ -27,6 +28,7 @@ const DEFAULT_YEAR = "2024"
 const DEFAULT_SORT = "name-asc"
 
 export function VehicleList() {
+  const { t } = useI18n()
   const searchParams = useSearchParams()
   const [filters, setFilters] = useState<FiltersState>(() => {
     const year = searchParams.get("year") ?? DEFAULT_YEAR
@@ -181,7 +183,7 @@ export function VehicleList() {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground sm:inline">Ordenar:</span>
+            <span className="hidden text-sm text-muted-foreground sm:inline">{t("Ordenar:")}</span>
             <Select
               value={sortBy}
               onValueChange={(value) => {
@@ -193,9 +195,9 @@ export function VehicleList() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="name-asc">Nome A-Z</SelectItem>
-                <SelectItem value="name-desc">Nome Z-A</SelectItem>
-                <SelectItem value="make">Fabricante</SelectItem>
+                <SelectItem value="name-asc">{t("Nome A-Z")}</SelectItem>
+                <SelectItem value="name-desc">{t("Nome Z-A")}</SelectItem>
+                <SelectItem value="make">{t("Fabricante")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -203,14 +205,18 @@ export function VehicleList() {
 
         <div ref={listTopRef} className="scroll-mt-20">
           <h1 className="text-xl font-bold text-foreground text-balance sm:text-2xl">
-            Escolha seu veiculo
+            {t("Escolha seu veículo")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {vehicles.length} veiculos disponiveis
-            {filters.year && ` - Ano ${filters.year}`}
-            {!loading &&
-              pageCount > 1 &&
-              ` - Mostrando ${firstIndex + 1} a ${firstIndex + pageVehicles.length}`}
+            {[
+              t("{count} veículos disponíveis", { count: vehicles.length }),
+              filters.year && t("Ano {year}", { year: filters.year }),
+              !loading &&
+                pageCount > 1 &&
+                t("Mostrando {from} a {to}", { from: firstIndex + 1, to: firstIndex + pageVehicles.length }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
 
@@ -245,10 +251,10 @@ export function VehicleList() {
           <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-border bg-card py-20">
             <Car className="h-16 w-16 text-muted-foreground" />
             <h3 className="text-lg font-bold text-foreground">
-              Nenhum veiculo encontrado
+              {t("Nenhum veículo encontrado")}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Tente alterar os filtros ou termo de pesquisa
+              {t("Tente alterar os filtros ou termo de pesquisa")}
             </p>
           </div>
         ) : null}

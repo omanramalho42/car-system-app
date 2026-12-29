@@ -1,0 +1,38 @@
+{
+  "Você tem {count} veículos registrados": {
+    "one": "Você tem {count} veículo registrado",
+    "other": "Você tem {count} veículos registrados"
+  },
+  "{count} alertas": {
+    "one": "{count} alerta",
+    "other": "{count} alertas"
+  },
+  "{count} fotos": {
+    "one": "{count} foto",
+    "other": "{count} fotos"
+  },
+  "{count} mods": {
+    "one": "{count} mod",
+    "other": "{count} mods"
+  },
+  "{count} notas": {
+    "one": "{count} nota",
+    "other": "{count} notas"
+  },
+  "{count} páginas": {
+    "one": "{count} página",
+    "other": "{count} páginas"
+  },
+  "{count} páginas encontradas": {
+    "one": "{count} página encontrada",
+    "other": "{count} páginas encontradas"
+  },
+  "{count} veículos disponíveis": {
+    "one": "{count} veículo disponível",
+    "other": "{count} veículos disponíveis"
+  },
+  "{count} veículos encontrados": {
+    "one": "{count} veículo encontrado",
+    "other": "{count} veículos encontrados"
+  }
+}

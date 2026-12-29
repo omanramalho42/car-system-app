@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react"
+import { msg } from "@/lib/i18n/translator"
 import { findManualSources, type ManualRequest } from "./catalog"
 import { extractPages } from "./pdf"
 import { deleteManual, readManual, saveManual, type StoredManual } from "./storage"
@@ -70,14 +71,14 @@ async function indexAndSave(
   } catch (error) {
     signal.throwIfAborted()
     console.error("Falha ao ler o PDF do manual", error)
-    throw new ManualError("Não foi possível ler este PDF. Ele pode estar protegido por senha ou danificado.")
+    throw new ManualError(msg("Não foi possível ler este PDF. Ele pode estar protegido por senha ou danificado."))
   }
   signal.throwIfAborted()
   const manual: StoredManual = { ...info, key, size: file.size, savedAt: new Date().toISOString(), pages }
   try {
     await saveManual(manual, file)
   } catch {
-    throw new ManualError("Não há espaço no navegador para guardar o manual.")
+    throw new ManualError(msg("Não há espaço no navegador para guardar o manual."))
   }
   if (signal.aborted) {
     await deleteManual(key)
@@ -115,7 +116,7 @@ function fail(key: string, signal: AbortSignal, error: unknown) {
   setState(key, {
     status: "error",
     message:
-      error instanceof ManualError ? error.message : "Não foi possível baixar o manual. Verifique a conexão e tente de novo.",
+      error instanceof ManualError ? error.message : msg("Não foi possível baixar o manual. Verifique a conexão e tente de novo."),
   })
 }
 
@@ -180,7 +181,7 @@ export const manualManager = {
         return
       }
       throw new ManualError(
-        "O site da montadora recusou o download automático. Abra o PDF oficial no navegador e envie o arquivo aqui."
+        msg("O site da montadora recusou o download automático. Abra o PDF oficial no navegador e envie o arquivo aqui.")
       )
     } catch (error) {
       fail(key, signal, error)
@@ -190,7 +191,7 @@ export const manualManager = {
   async upload(vehicle: ManualVehicle, file: File) {
     const key = manualKey(vehicle)
     const previous = manualManager.getState(key)
-    if (!(await isPdf(file))) throw new Error("Escolha um arquivo PDF.")
+    if (!(await isPdf(file))) throw new Error(msg("Escolha um arquivo PDF."))
     const { signal } = startJob(key)
     try {
       await indexAndSave(key, file, { title: file.name.replace(/\.pdf$/i, ""), origin: "upload" }, signal)

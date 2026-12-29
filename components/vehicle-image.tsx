@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Car } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { loadVehiclePhoto, vehiclePhotoKey, type VehiclePhoto } from "@/lib/vehicle-photo"
+import { useI18n } from "@/lib/i18n"
 
 interface VehicleImageProps {
   makeName: string
@@ -23,6 +24,7 @@ export function VehicleImage({
   showCredit = false,
   className,
 }: VehicleImageProps) {
+  const { t } = useI18n()
   const key = vehiclePhotoKey(makeName, modelName, year)
   const [result, setResult] = useState<{ key: string; photo: VehiclePhoto | null } | null>(null)
 
@@ -47,12 +49,12 @@ export function VehicleImage({
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-secondary text-muted-foreground">
         <Car className="h-10 w-10" />
-        <span className="text-xs">Foto não disponível</span>
+        <span className="text-xs">{t("Foto não disponível")}</span>
       </div>
     )
   }
 
-  const note = photo.match === "model" ? "Foto do modelo, pode ser de outro ano ou versão" : undefined
+  const note = photo.match === "model" ? t("Foto do modelo, pode ser de outro ano ou versão") : undefined
 
   return (
     <>
@@ -69,10 +71,10 @@ export function VehicleImage({
           href={photo.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="absolute right-2 top-2 z-10 max-w-[85%] truncate rounded bg-background/80 px-2 py-1 text-[10px] text-foreground/80 backdrop-blur-sm hover:text-foreground"
+          className="absolute end-2 top-2 z-10 max-w-[85%] truncate rounded bg-background/80 px-2 py-1 text-[10px] text-foreground/80 backdrop-blur-sm hover:text-foreground"
         >
           {note && `${note} · `}
-          Foto: {photo.author}
+          {t("Foto: {author}", { author: t(photo.author) })}
           {photo.license && ` (${photo.license})`}
         </a>
       )}
