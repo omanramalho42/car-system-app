@@ -14,16 +14,19 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { msg, useI18n } from "@/lib/i18n"
+import { formatDate } from "@/lib/dates"
 
 const modCategories: Record<string, { label: string; color: string }> = {
-  performance: { label: "Performance", color: "bg-chart-1" },
-  visual: { label: "Visual", color: "bg-chart-2" },
-  comfort: { label: "Conforto", color: "bg-chart-3" },
-  safety: { label: "Seguranca", color: "bg-chart-4" },
-  maintenance: { label: "Manutencao", color: "bg-chart-5" },
+  performance: { label: msg("Performance"), color: "bg-chart-1" },
+  visual: { label: msg("Visual"), color: "bg-chart-2" },
+  comfort: { label: msg("Conforto"), color: "bg-chart-3" },
+  safety: { label: msg("Segurança"), color: "bg-chart-4" },
+  maintenance: { label: msg("Manutenção"), color: "bg-chart-5" },
 }
 
 export default function ManutencaoPage() {
+  const { t, formatCurrency } = useI18n()
   const vehicles = usePersonalVehicles()
 
   const allMods = vehicles.flatMap((v) =>
@@ -70,10 +73,10 @@ export default function ManutencaoPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 lg:px-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-foreground text-balance">
-          Manutencao e Modificacoes
+          {t("Manutenção e Modificações")}
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Historico completo de modificacoes e manutencoes dos seus veiculos
+          {t("Histórico completo de modificações e manutenções dos seus veículos")}
         </p>
       </div>
 
@@ -84,14 +87,14 @@ export default function ManutencaoPage() {
           </div>
           <div className="text-center">
             <h2 className="text-xl font-bold text-foreground">
-              Nenhuma modificacao registrada
+              {t("Nenhuma modificação registrada")}
             </h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              Adicione veiculos e registre modificacoes para acompanhar o historico
+              {t("Adicione veículos e registre modificações para acompanhar o histórico")}
             </p>
           </div>
           <Link href="/">
-            <Button>Explorar Veiculos</Button>
+            <Button>{t("Explorar Veículos")}</Button>
           </Link>
         </div>
       ) : (
@@ -105,7 +108,7 @@ export default function ManutencaoPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">{allMods.length}</p>
-                  <p className="text-xs text-muted-foreground">Total Modificacoes</p>
+                  <p className="text-xs text-muted-foreground">{t("Total Modificações")}</p>
                 </div>
               </div>
             </div>
@@ -116,9 +119,9 @@ export default function ManutencaoPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">
-                    R$ {totalCost.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}
+                    {formatCurrency(totalCost)}
                   </p>
-                  <p className="text-xs text-muted-foreground">Total Investido</p>
+                  <p className="text-xs text-muted-foreground">{t("Total Investido")}</p>
                 </div>
               </div>
             </div>
@@ -129,12 +132,9 @@ export default function ManutencaoPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">
-                    R${" "}
-                    {allMods.length > 0
-                      ? Math.round(totalCost / allMods.length).toLocaleString("pt-BR")
-                      : "0"}
+                    {formatCurrency(allMods.length > 0 ? totalCost / allMods.length : 0, { maximumFractionDigits: 0 })}
                   </p>
-                  <p className="text-xs text-muted-foreground">Custo Medio</p>
+                  <p className="text-xs text-muted-foreground">{t("Custo Médio")}</p>
                 </div>
               </div>
             </div>
@@ -142,7 +142,7 @@ export default function ManutencaoPage() {
 
           {/* Category breakdown */}
           <div className="rounded-xl border border-border bg-card p-5">
-            <h2 className="mb-4 text-lg font-bold text-foreground">Por Categoria</h2>
+            <h2 className="mb-4 text-lg font-bold text-foreground">{t("Por Categoria")}</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {Object.entries(modCategories).map(([key, cat]) => {
                 const count = categoryCounts[key] || 0
@@ -160,10 +160,10 @@ export default function ManutencaoPage() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-foreground">
-                        {cat.label} ({count})
+                        {t(cat.label)} ({count})
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        R$ {cost.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}
+                        {formatCurrency(cost)}
                       </p>
                     </div>
                   </div>
@@ -174,7 +174,7 @@ export default function ManutencaoPage() {
 
           {/* Timeline */}
           <div className="space-y-3">
-            <h2 className="text-lg font-bold text-foreground">Historico</h2>
+            <h2 className="text-lg font-bold text-foreground">{t("Histórico")}</h2>
             {sortedMods.map((mod) => {
               const cat = modCategories[mod.category]
               return (
@@ -192,16 +192,13 @@ export default function ManutencaoPage() {
                       <div>
                         <h3 className="font-bold text-foreground">{mod.title}</h3>
                         <p className="text-xs text-primary">
-                          <Car className="mr-1 inline h-3 w-3" />
+                          <Car className="me-1 inline h-3 w-3" />
                           {mod.vehicleName}
                         </p>
                       </div>
                       {mod.cost > 0 && (
                         <span className="text-sm font-bold text-accent">
-                          R${" "}
-                          {mod.cost.toLocaleString("pt-BR", {
-                            minimumFractionDigits: 2,
-                          })}
+                          {formatCurrency(mod.cost)}
                         </span>
                       )}
                     </div>
@@ -212,7 +209,7 @@ export default function ManutencaoPage() {
                     )}
                     <div className="mt-2 flex gap-2">
                       <Badge variant="outline" className="text-xs">
-                        {cat?.label}
+                        {cat && t(cat.label)}
                       </Badge>
                       <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <Calendar className="h-3 w-3" />

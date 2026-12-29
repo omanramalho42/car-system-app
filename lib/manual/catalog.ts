@@ -7,6 +7,8 @@
  * envio do PDF pelo usuario.
  */
 
+import { msg } from "@/lib/i18n/translator"
+
 export interface ManualRequest {
   makeName: string
   modelName: string
@@ -48,7 +50,7 @@ const TOYOTA_US = "https://assets.sia.toyota.com/publications/en/om-s"
 const HYUNDAI_BR = "https://www.hyundai.com.br/content/dam/hmb/download-manuais"
 const TESLA = "https://www.tesla.com/ownersmanual"
 
-const SHORT_VERSION = "Versão resumida publicada pela Toyota"
+const SHORT_VERSION = msg("Versão resumida publicada pela Toyota")
 
 const catalog: CatalogEntry[] = [
   // Honda
@@ -61,7 +63,7 @@ const catalog: CatalogEntry[] = [
   { make: "honda", models: ["Civic"], from: 2018, to: 2018, language: "pt", url: `${HONDA_BR}/2020-02/Civic%202018%20-%20Manual%20do%20propriet%C3%A1rio_20200207.pdf` },
   { make: "honda", models: ["Civic"], from: 2019, to: 2019, language: "pt", url: `${HONDA_BR}/2020-02/Civic%202019%20-%20Manual%20do%20propriet%C3%A1rio_20200207.pdf` },
   { make: "honda", models: ["Civic"], from: 2020, to: 2020, language: "pt", url: `${HONDA_BR}/2020-08/Civic%202020%20-%20Manual%20do%20propriet%C3%A1rio_20200805.pdf` },
-  { make: "honda", models: ["Civic"], from: 2022, to: 2022, language: "en", note: "Edição do Civic Sedan", url: `${HONDA_US}/AT202222OM/enu/AT202222OM.PDF` },
+  { make: "honda", models: ["Civic"], from: 2022, to: 2022, language: "en", note: msg("Edição do Civic Sedan"), url: `${HONDA_US}/AT202222OM/enu/AT202222OM.PDF` },
   { make: "honda", models: ["CR-V"], from: 2013, to: 2013, language: "pt", url: `${HONDA_BR}/2017-05/CR-V%202013%20-%20Propriet%C3%A1rio.pdf` },
   { make: "honda", models: ["CR-V"], from: 2017, to: 2017, language: "pt", url: `${HONDA_BR}/2017-11/CR-V%202017%20-%20Manual%20do%20propriet%C3%A1rio_20171128.pdf` },
   { make: "honda", models: ["CR-V"], from: 2021, to: 2021, language: "pt", url: `${HONDA_BR}/2021-08/CR-V%202021%20-%20Manual%20do%20Propriet%C3%A1rio_20210802_0.pdf` },
@@ -74,8 +76,8 @@ const catalog: CatalogEntry[] = [
   // Toyota
   { make: "toyota", models: ["Corolla Cross"], from: 2022, to: 2022, language: "pt", url: `${TOYOTA_BR}/2021/03/COROLLA-CROSS-MY22-01999-98B11-RP-OM9A186b_OM9A188b-Full_compressed.pdf` },
   { make: "toyota", models: ["Corolla Cross"], from: 2023, to: 2023, language: "pt", url: `${TOYOTA_BR}/2021/03/Corolla-CROSS-MY23-01999-98B51-RP.pdf` },
-  { make: "toyota", models: ["Corolla"], from: 2020, to: 2021, language: "pt", note: "Edição brasileira de agosto de 2020", url: `${TOYOTA_BR}/2020/09/01999-98712-RP-2.pdf` },
-  { make: "toyota", models: ["Camry"], from: 2020, to: 2021, language: "pt", note: "Edição brasileira de agosto de 2020", url: `${TOYOTA_BR}/2020/09/OM33E-05BRA-RP-2.pdf` },
+  { make: "toyota", models: ["Corolla"], from: 2020, to: 2021, language: "pt", note: msg("Edição brasileira de agosto de 2020"), url: `${TOYOTA_BR}/2020/09/01999-98712-RP-2.pdf` },
+  { make: "toyota", models: ["Camry"], from: 2020, to: 2021, language: "pt", note: msg("Edição brasileira de agosto de 2020"), url: `${TOYOTA_BR}/2020/09/OM33E-05BRA-RP-2.pdf` },
   { make: "toyota", models: ["Prius"], from: 2020, to: 2020, language: "pt", url: `${TOYOTA_BR}/2020/12/PRIUS-MY20-OM47E-05BRAOM47E04E.pdf` },
   { make: "toyota", models: ["Yaris"], from: 2023, to: 2023, language: "pt", url: `${TOYOTA_BR}/2022/01/YARIS-PT-MY23-01999-98R00.pdf` },
   { make: "toyota", models: ["Tundra"], from: 2024, to: 2024, language: "en", note: SHORT_VERSION, url: `${TOYOTA_US}/OM0C065U/pdf/OM0C065U.pdf` },
