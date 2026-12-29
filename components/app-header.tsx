@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useState } from "react"
+import { getActiveReminders } from "@/lib/mileage"
 import { usePersonalVehicles } from "@/lib/vehicle-store"
 import { cn } from "@/lib/utils"
 
@@ -34,7 +35,7 @@ export function AppHeader() {
   const pathname = usePathname()
   const vehicles = usePersonalVehicles()
   const alertCount = vehicles.reduce(
-    (acc, v) => acc + v.alerts.filter((a) => !a.completed).length,
+    (acc, v) => acc + v.alerts.filter((a) => !a.completed).length + getActiveReminders(v).length,
     0
   )
 

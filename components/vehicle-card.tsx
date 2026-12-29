@@ -14,7 +14,6 @@ interface VehicleCardProps {
   modelId: number
   modelName: string
   year: number
-  vehicleType?: string
 }
 
 export function VehicleCard({
@@ -23,7 +22,6 @@ export function VehicleCard({
   modelId,
   modelName,
   year,
-  vehicleType,
 }: VehicleCardProps) {
   const vehicles = usePersonalVehicles()
   const isPersonal = vehicles.some(
@@ -43,7 +41,7 @@ export function VehicleCard({
         modelId,
         modelName,
         year,
-        vehicleType: vehicleType || "Passenger Car",
+        vehicleType: "Passenger Car",
       })
       toast.success(`${makeName} ${modelName} adicionado aos seus veiculos!`)
     }
@@ -66,11 +64,6 @@ export function VehicleCard({
             {isPersonal && (
               <Badge className="bg-primary/90 text-primary-foreground backdrop-blur-sm">
                 Meu Veiculo
-              </Badge>
-            )}
-            {vehicleType && (
-              <Badge variant="secondary" className="bg-background/80 text-foreground backdrop-blur-sm">
-                {vehicleType}
               </Badge>
             )}
           </div>

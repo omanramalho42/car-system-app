@@ -20,20 +20,25 @@ interface VehicleModel {
   makeName: string
   modelId: number
   modelName: string
+  years: number[]
+  popularity: number | null
 }
 
 const PAGE_SIZE = 12
-const DEFAULT_YEAR = "2024"
-const DEFAULT_SORT = "name-asc"
+const DEFAULT_SORT = "popular"
+
+const byName = (a: VehicleModel, b: VehicleModel) =>
+  `${a.makeName} ${a.modelName}`.localeCompare(`${b.makeName} ${b.modelName}`, "pt-BR", { numeric: true })
+const byPopularity = (a: VehicleModel, b: VehicleModel) => (a.popularity ?? Infinity) - (b.popularity ?? Infinity)
 
 export function VehicleList() {
   const searchParams = useSearchParams()
   const [filters, setFilters] = useState<FiltersState>(() => {
-    const year = searchParams.get("year") ?? DEFAULT_YEAR
+    const year = searchParams.get("year") ?? ""
     return {
       search: searchParams.get("search") ?? "",
       year: year === "all" ? "" : year,
-      vehicleType: searchParams.get("type") ?? "",
+      fuel: searchParams.get("fuel") ?? "",
       selectedMakes: searchParams.getAll("make"),
     }
   })
@@ -45,54 +50,24 @@ export function VehicleList() {
   const [hasSearched, setHasSearched] = useState(false)
 
   const fetchVehicles = useCallback(async (isCurrent: () => boolean) => {
-    const makesToSearch =
-      filters.selectedMakes.length > 0
-        ? filters.selectedMakes
-        : filters.search
-          ? [filters.search]
-          : ["TOYOTA", "HONDA", "FORD", "BMW", "MERCEDES-BENZ", "CHEVROLET", "AUDI", "TESLA", "PORSCHE", "NISSAN"]
-
     setLoading(true)
     setHasSearched(true)
 
     try {
-      const allResults = await Promise.all(
-        makesToSearch.map(async (make) => {
-          const params = new URLSearchParams({ make })
-          if (filters.year) params.set("year", filters.year)
-          if (filters.vehicleType) params.set("vehicleType", filters.vehicleType)
-          const res = await fetch(`/api/vehicles/models?${params.toString()}`)
-          if (!res.ok) return []
-          return res.json()
-        })
-      )
-      if (!isCurrent()) return
-      const combined: VehicleModel[] = allResults.flat()
-
-      const unique = combined.filter(
-        (v, i, arr) =>
-          arr.findIndex(
-            (o) => o.makeId === v.makeId && o.modelId === v.modelId
-          ) === i
-      )
-
-      if (filters.search && filters.selectedMakes.length === 0) {
-        const lower = filters.search.toLowerCase()
-        const filtered = unique.filter(
-          (v) =>
-            v.makeName.toLowerCase().includes(lower) ||
-            v.modelName.toLowerCase().includes(lower)
-        )
-        setVehicles(filtered)
-      } else {
-        setVehicles(unique)
-      }
+      const params = new URLSearchParams()
+      if (filters.search) params.set("search", filters.search)
+      if (filters.year) params.set("year", filters.year)
+      if (filters.fuel) params.set("fuel", filters.fuel)
+      filters.selectedMakes.forEach((make) => params.append("make", make))
+      const res = await fetch(`/api/vehicles/models?${params}`)
+      const models: VehicleModel[] = res.ok ? await res.json() : []
+      if (isCurrent()) setVehicles(models)
     } catch {
       if (isCurrent()) setVehicles([])
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }, [filters.search, filters.year, filters.vehicleType, filters.selectedMakes])
+  }, [filters.search, filters.year, filters.fuel, filters.selectedMakes])
 
   useEffect(() => {
     let current = true
@@ -107,8 +82,8 @@ export function VehicleList() {
   useEffect(() => {
     const params = new URLSearchParams()
     if (filters.search) params.set("search", filters.search)
-    if (filters.year !== DEFAULT_YEAR) params.set("year", filters.year || "all")
-    if (filters.vehicleType) params.set("type", filters.vehicleType)
+    if (filters.year) params.set("year", filters.year)
+    if (filters.fuel) params.set("fuel", filters.fuel)
     filters.selectedMakes.forEach((make) => params.append("make", make))
     if (sortBy !== DEFAULT_SORT) params.set("sort", sortBy)
     if (page > 1) params.set("page", String(page))
@@ -125,18 +100,14 @@ export function VehicleList() {
 
   const sortedVehicles = [...vehicles].sort((a, b) => {
     switch (sortBy) {
-      case "name-asc":
-        return `${a.makeName} ${a.modelName}`.localeCompare(
-          `${b.makeName} ${b.modelName}`
-        )
       case "name-desc":
-        return `${b.makeName} ${b.modelName}`.localeCompare(
-          `${a.makeName} ${a.modelName}`
-        )
+        return byName(b, a)
       case "make":
-        return a.makeName.localeCompare(b.makeName)
+        return a.makeName.localeCompare(b.makeName, "pt-BR") || byPopularity(a, b) || byName(a, b)
+      case "popular":
+        return byPopularity(a, b) || byName(a, b)
       default:
-        return 0
+        return byName(a, b)
     }
   })
 
@@ -193,6 +164,7 @@ export function VehicleList() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="popular">Populares</SelectItem>
                 <SelectItem value="name-asc">Nome A-Z</SelectItem>
                 <SelectItem value="name-desc">Nome Z-A</SelectItem>
                 <SelectItem value="make">Fabricante</SelectItem>
@@ -206,7 +178,7 @@ export function VehicleList() {
             Escolha seu veiculo
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {vehicles.length} veiculos disponiveis
+            {vehicles.length} modelos vendidos no Brasil
             {filters.year && ` - Ano ${filters.year}`}
             {!loading &&
               pageCount > 1 &&
@@ -230,8 +202,7 @@ export function VehicleList() {
                   makeName={vehicle.makeName}
                   modelId={vehicle.modelId}
                   modelName={vehicle.modelName}
-                  year={filters.year ? parseInt(filters.year) : 2024}
-                  vehicleType={filters.vehicleType || undefined}
+                  year={filters.year ? parseInt(filters.year) : vehicle.years[0]}
                 />
               ))}
             </div>

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { parseLocalDate } from "./dates"
+import { localToday, parseLocalDate } from "./dates"
 
 export interface PersonalVehicle {
   makeId: number
@@ -16,6 +16,24 @@ export interface PersonalVehicle {
   invoices: Invoice[]
   partPhotos: Record<string, string[]>
   addedAt: string
+  /** Versao como na tabela FIPE, por exemplo "ASX 2.0 16V 4x2 Flex Aut.". */
+  version?: string
+  /** Ultima quilometragem informada a mao e o dia em que foi informada. */
+  odometer?: number
+  odometerDate?: string
+  /** Acompanhamento de cada item de revisao, pelo id da ficha do modelo. */
+  service?: Record<string, ServiceRecord>
+}
+
+/** O que este carro tem de diferente do intervalo padrao do modelo. */
+export interface ServiceRecord {
+  /** Quilometragem da ultima troca. */
+  lastKm?: number
+  lastDate?: string
+  /** Intervalo escolhido pelo dono, no lugar do indicado na ficha. */
+  everyKm?: number
+  /** O dono nao quer aviso deste item. */
+  muted?: boolean
 }
 
 export interface Note {
@@ -50,8 +68,9 @@ export interface Alert {
   severity?: "attention" | "critical"
 }
 
-/** O alerta só atrasa no dia seguinte à data limite. */
-export function isAlertOverdue(alert: Pick<Alert, "dueDate">) {
+/** O alerta só atrasa no dia seguinte à data limite, ou ao chegar na quilometragem marcada. */
+export function isAlertOverdue(alert: Pick<Alert, "dueDate" | "dueMileage">, odometer?: number | null) {
+  if (alert.dueMileage && odometer && odometer >= alert.dueMileage) return true
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   return parseLocalDate(alert.dueDate) < today
@@ -170,6 +189,18 @@ export const vehicleStore = {
       (v) => !(v.makeId === makeId && v.modelId === modelId && v.year === year)
     )
     emitChange()
+  },
+  setVersion(makeId: number, modelId: number, year: number, version: string | undefined) {
+    updateVehicle(makeId, modelId, year, (v) => ({ ...v, version }))
+  },
+  setOdometer(makeId: number, modelId: number, year: number, odometer: number) {
+    updateVehicle(makeId, modelId, year, (v) => ({ ...v, odometer, odometerDate: localToday() }))
+  },
+  updateService(makeId: number, modelId: number, year: number, itemId: string, updates: Partial<ServiceRecord>) {
+    updateVehicle(makeId, modelId, year, (v) => ({
+      ...v,
+      service: { ...v.service, [itemId]: { ...v.service?.[itemId], ...updates } },
+    }))
   },
   isPersonalVehicle(makeId: number, modelId: number, year: number) {
     return personalVehicles.some(

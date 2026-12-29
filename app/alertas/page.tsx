@@ -1,7 +1,8 @@
 "use client"
 
 import { usePersonalVehicles, vehicleStore, isAlertOverdue } from "@/lib/vehicle-store"
-import { formatDate } from "@/lib/dates"
+import { currentOdometer, alertDueText, getActiveReminders } from "@/lib/mileage"
+import { MileageReminders } from "@/components/vehicle-insights/mileage-reminders"
 import { pieceLabel, type Position } from "@/components/car-inspector/parts"
 import {
   Bell,
@@ -36,8 +37,12 @@ export default function AlertasPage() {
       makeId: v.makeId,
       modelId: v.modelId,
       year: v.year,
+      odometer: currentOdometer(v),
     }))
   )
+  const byMileage = vehicles
+    .map((vehicle) => ({ vehicle, reminders: getActiveReminders(vehicle) }))
+    .filter(({ reminders }) => reminders.length > 0)
 
   const pending = allAlerts
     .filter((a) => !a.completed)
@@ -53,7 +58,7 @@ export default function AlertasPage() {
         </p>
       </div>
 
-      {allAlerts.length === 0 ? (
+      {allAlerts.length === 0 && byMileage.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-6 rounded-xl border border-border bg-card py-24">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-secondary">
             <Bell className="h-10 w-10 text-muted-foreground" />
@@ -72,6 +77,24 @@ export default function AlertasPage() {
         </div>
       ) : (
         <div className="space-y-8">
+          {byMileage.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Por quilometragem ({byMileage.reduce((sum, { reminders }) => sum + reminders.length, 0)})
+              </h2>
+              {byMileage.map(({ vehicle, reminders }) => {
+                const key = `${vehicle.makeId}-${vehicle.modelId}-${vehicle.year}`
+                return (
+                  <div key={key} className="rounded-xl border border-border bg-card p-4">
+                    <Link href={`/veiculos/${key}`} className="mb-3 block font-bold text-foreground hover:underline">
+                      {vehicle.makeName} {vehicle.modelName} {vehicle.year}
+                    </Link>
+                    <MileageReminders vehicle={vehicle} reminders={reminders} />
+                  </div>
+                )
+              })}
+            </div>
+          )}
           {pending.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -79,7 +102,7 @@ export default function AlertasPage() {
               </h2>
               {pending.map((alert) => {
                 const AlertIcon = alertTypes[alert.type]?.icon || Bell
-                const overdue = isAlertOverdue(alert)
+                const overdue = isAlertOverdue(alert, alert.odometer)
                 return (
                   <div
                     key={alert.id}
@@ -125,7 +148,7 @@ export default function AlertasPage() {
                         </Badge>
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Calendar className="h-3 w-3" />
-                          {formatDate(alert.dueDate)}
+                          {alertDueText(alert, alert.odometer)}
                         </span>
                       </div>
                     </div>
