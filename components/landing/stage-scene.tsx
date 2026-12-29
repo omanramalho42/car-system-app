@@ -5,13 +5,8 @@ import * as THREE from "three"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { Environment, Lightformer, MeshReflectorMaterial } from "@react-three/drei"
 import { useMotionValueEvent, type MotionValue } from "motion/react"
-import {
-  HOOD_PIVOT,
-  buildCar,
-  buildInterior,
-  type MaterialKind,
-  type Piece,
-} from "@/components/car-inspector/car-geometry"
+import { getCarModel, type MaterialKind, type Piece } from "@/components/car-inspector/car-geometry"
+import { isInternal } from "@/components/car-inspector/parts"
 
 export interface StageProps {
   /** Posição no filme: 0 é a abertura e cada inteiro é uma cena. */
@@ -51,7 +46,18 @@ const REAR: Pose = {
 const ANCHORS = { tire: new THREE.Vector3(1.38, 0.66, -0.88), engine: new THREE.Vector3(1.48, 0.8, 0) }
 const LAMPS: [number, number, number][] = [[2.17, 0.635, -0.58], [2.17, 0.635, 0.58]]
 const TAILS: [number, number, number][] = [[-2.2, 0.765, -0.6], [-2.2, 0.765, 0.6]]
-const MECHANICAL = new Set(["engine", "chassis", "tires", "wheels"])
+const WHEEL_Y = 0.34
+/** Peças que acendem em azul na cena do raio-X. */
+const ENGINE = new Set(["engine", "sparkplugs", "throttle"])
+const CABIN = new Set(["seats", "dashboard", "steeringwheel", "vents"])
+
+function groupOf({ part, position }: Piece) {
+  if (part === "tires" && position === "fl") return "alert"
+  if (ENGINE.has(part)) return "engine"
+  if (CABIN.has(part)) return "cabin"
+  if (["tires", "wheels", "brakes", "chassis"].includes(part)) return "underbody"
+  return isInternal(part) ? "inner" : "body"
+}
 
 const attention = new THREE.Color("#f0a51e")
 const inspection = new THREE.Color("#1e9be6")
@@ -62,10 +68,16 @@ const finishes: Record<MaterialKind, THREE.MeshPhysicalMaterialParameters> = {
   trim: { color: "#08090a", metalness: 0.2, roughness: 0.45 },
   rubber: { color: "#101113", roughness: 0.85 },
   alloy: { color: "#b9bec6", metalness: 0.95, roughness: 0.25 },
-  metal: { color: "#4a4e55", metalness: 0.5, roughness: 0.55 },
+  darkAlloy: { color: "#4b5058", metalness: 0.9, roughness: 0.28 },
+  metal: { color: "#7b8088", metalness: 0.7, roughness: 0.42 },
+  aluminium: { color: "#a9aeb5", metalness: 0.65, roughness: 0.42 },
+  copper: { color: "#b8703a", metalness: 0.7, roughness: 0.35 },
+  plastic: { color: "#26292e", metalness: 0.05, roughness: 0.6 },
+  fabric: { color: "#2c2b2a", metalness: 0, roughness: 0.95 },
+  cooling: { color: "#5e93a8", metalness: 0.35, roughness: 0.4 },
   lamp: { color: "#dfe8f5", emissive: "#e9f1ff", emissiveIntensity: 0, roughness: 0.15 },
   tail: { color: "#5a0a0e", emissive: "#ff0808", emissiveIntensity: 0.15, roughness: 0.2 },
-  engine: { color: "#7c838d", metalness: 0.7, roughness: 0.4 },
+  engine: { color: "#3a3e45", metalness: 0.4, roughness: 0.45 },
   accent: { color: "#a3352f", metalness: 0.3, roughness: 0.45 },
 }
 
@@ -148,9 +160,10 @@ function useCar() {
       if (!cache.has(key)) cache.set(key, make(kind))
       return cache.get(key)!
     }
-    const pieces = buildCar().map((piece: Piece) => {
-      const alerted = piece.part === "tires" && piece.position === "fl"
-      const group = alerted ? "alert" : piece.part === "engine" ? "engine" : MECHANICAL.has(piece.part) ? "mechanical" : "body"
+    // O modelo fica em cache e é usado em outras telas: não altere nem descarte as geometrias.
+    const model = getCarModel("sedan")
+    const pieces = model.pieces.map((piece) => {
+      const group = groupOf(piece)
       const meshes = piece.meshes.map((m) => ({
         ...m,
         look: shared(group, m.material),
@@ -162,22 +175,21 @@ function useCar() {
     const inGroup = (group: string) => [...cache].filter(([key]) => key.startsWith(`${group}:`)).map(([, m]) => m)
     return {
       pieces,
-      interior: buildInterior(),
+      model,
       shell: new THREE.MeshStandardMaterial({ color: "#050506", roughness: 1, side: THREE.DoubleSide }),
-      cabin: new THREE.MeshStandardMaterial({ color: "#1d1f23", roughness: 0.9 }),
       lines: new THREE.LineBasicMaterial({ color: "#a9c4e6", transparent: true, opacity: 0, depthWrite: false }),
       body: inGroup("body"),
+      cabin: inGroup("cabin"),
       engine: inGroup("engine"),
+      inner: inGroup("inner"),
       tire: shared("alert", "rubber"),
       lamp: shared("body", "lamp"),
       tail: shared("body", "tail"),
       dispose() {
         cache.forEach((m) => m.dispose())
         this.shell.dispose()
-        this.cabin.dispose()
         this.lines.dispose()
-        pieces.forEach((p) => p.meshes.forEach((m) => (m.geometry.dispose(), m.edges?.dispose())))
-        Object.values(this.interior).forEach((g) => g.dispose())
+        pieces.forEach((p) => p.meshes.forEach((m) => m.edges?.dispose()))
       },
     }
   }, [])
@@ -241,7 +253,8 @@ function Film({ film, finale, play, reducedMotion, rtl, callouts }: StageProps) 
 
   useFrame(({ camera: base }, rawDelta) => {
     const camera = base as THREE.PerspectiveCamera
-    const delta = Math.min(rawDelta, 0.05)
+    // Em aparelhos lentos, pular quadros é melhor do que passar o filme em câmera lenta.
+    const delta = Math.min(rawDelta, 0.25)
     const state = now.current
     const ending = finale.get() > 0
     const goalFilm = reducedMotion ? Math.round(film.get()) : film.get()
@@ -284,10 +297,13 @@ function Film({ film, finale, play, reducedMotion, rtl, callouts }: StageProps) 
     car.lines.opacity = pose.xray * 0.32
     car.lines.visible = pose.xray > 0.01
     fade(car.shell, pose.xray, 1, 0)
-    fade(car.cabin, pose.xray, 1, 0.12)
+    car.cabin.forEach((m) => fade(m, pose.xray, 1, 0.16))
+    // Escondidas pela lataria, estas peças não precisam ser desenhadas.
+    car.inner.forEach((m) => (m.visible = pose.xray > 0.01))
     car.engine.forEach((m) => {
+      m.visible = pose.xray > 0.01
       m.emissive.copy(inspection)
-      m.emissiveIntensity = pose.engine * 0.16
+      m.emissiveIntensity = pose.engine * 0.3
       m.color.copy((m.userData.color ??= m.color.clone())).lerp(inspection, pose.engine * 0.45)
     })
     car.tire.color.set(finishes.rubber.color!).lerp(attention, pose.alert * 0.8)
@@ -298,7 +314,7 @@ function Film({ film, finale, play, reducedMotion, rtl, callouts }: StageProps) 
 
     const travel = ending ? ease(THREE.MathUtils.clamp(state.finale, 0, 1)) * 2.6 - 1.2 : 0
     if (body.current) body.current.position.x = travel
-    wheels.current.forEach((wheel) => (wheel.rotation.z = -travel / 0.33))
+    wheels.current.forEach((wheel) => (wheel.rotation.z = -travel / WHEEL_Y))
 
     // Luz
     const beams = light * (ending ? 1 : mix(1, 0.25, Math.min(1, state.film)))
@@ -339,41 +355,35 @@ function Film({ film, finale, play, reducedMotion, rtl, callouts }: StageProps) 
       ))
     }
     // A geometria já vem no lugar; o grupo só muda o centro do giro para o eixo.
-    const [x, y] = [piece.anchor[0], 0.33]
-    const spins = (kind: MaterialKind) => kind === "alloy" || kind === "rubber"
+    const x = piece.anchor[0]
     return (
-      <group key={piece.key}>
-        <group
-          position={[x, y, 0]}
-          ref={(group) => {
-            if (group) wheels.current.set(piece.key, group)
-            return () => void wheels.current.delete(piece.key)
-          }}
-        >
-          {meshes.filter((m) => spins(m.material)).map((m, i) => (
-            <mesh key={i} geometry={m.geometry} material={m.look} position={[-x, -y, 0]} />
-          ))}
-        </group>
-        {meshes.filter((m) => !spins(m.material)).map((m, i) => (
-          <mesh key={i} geometry={m.geometry} material={m.look} />
+      <group
+        key={piece.key}
+        position={[x, WHEEL_Y, 0]}
+        ref={(group) => {
+          if (group) wheels.current.set(piece.key, group)
+          return () => void wheels.current.delete(piece.key)
+        }}
+      >
+        {meshes.map((m, i) => (
+          <mesh key={i} geometry={m.geometry} material={m.look} position={[-x, -WHEEL_Y, 0]} />
         ))}
       </group>
     )
   }
 
-  const [hx, hy, hz] = HOOD_PIVOT
-  const strong = size.width >= 900 && gl.capabilities.maxTextureSize >= 8192
+  const [hx, hy, hz] = car.model.hoodPivot
+  const strong = size.width >= 900 && navigator.hardwareConcurrency >= 6 && gl.capabilities.maxTextureSize >= 8192
 
   return (
     <>
       <directionalLight ref={fill} position={[7, 5, -4]} intensity={0} color="#c6d6f0" />
       <group ref={body}>
         {car.pieces.filter((p) => p.piece.part !== "hood").map(renderPiece)}
-        <group position={HOOD_PIVOT} ref={hood}>
+        <group position={car.model.hoodPivot} ref={hood}>
           <group position={[-hx, -hy, -hz]}>{car.pieces.filter((p) => p.piece.part === "hood").map(renderPiece)}</group>
         </group>
-        <mesh geometry={car.interior.shell} material={car.shell} />
-        <mesh geometry={car.interior.cabinParts} material={car.cabin} />
+        <mesh geometry={car.model.shell} material={car.shell} />
 
         {LAMPS.map(([x, y, z]) => (
           <mesh key={z} material={beam} position={[x + 3.5, y - 0.17, z * 1.35]} rotation={[0, 0, Math.PI / 2 - 0.05]}>
