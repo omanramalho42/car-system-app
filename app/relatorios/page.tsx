@@ -22,11 +22,11 @@ export default function RelatoriosPage() {
     key: `${v.makeId}-${v.modelId}-${v.year}`,
     photos: v.photos.length,
     notes: v.notes.length,
-    mods: v.modifications.length,
+    mods: v.modifications.length + v.maintenance.length,
     alerts: v.alerts.filter((a) => !a.completed).length,
     totalAlerts: v.alerts.length,
     completedAlerts: v.alerts.filter((a) => a.completed).length,
-    totalCost: v.modifications.reduce((acc, m) => acc + m.cost, 0),
+    totalCost: [...v.modifications, ...v.maintenance].reduce((acc, m) => acc + m.cost, 0),
   }))
 
   const grandTotalCost = stats.reduce((acc, s) => acc + s.totalCost, 0)

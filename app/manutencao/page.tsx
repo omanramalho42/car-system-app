@@ -1,6 +1,8 @@
 "use client"
 
 import { usePersonalVehicles } from "@/lib/vehicle-store"
+import { pieceLabel, type Position } from "@/components/car-inspector/parts"
+import { formatDate, parseLocalDate } from "@/lib/dates"
 import {
   Wrench,
   Car,
@@ -25,7 +27,15 @@ export default function ManutencaoPage() {
   const vehicles = usePersonalVehicles()
 
   const allMods = vehicles.flatMap((v) =>
-    v.modifications.map((m) => ({
+    [
+      ...v.modifications,
+      ...v.maintenance.map((m) => ({
+        ...m,
+        title: `${pieceLabel(m.part, m.partPosition as Position | undefined)}: ${m.title}`,
+        description: [m.workshop, m.notes].filter(Boolean).join(". "),
+        category: "maintenance",
+      })),
+    ].map((m) => ({
       ...m,
       vehicleName: `${v.makeName} ${v.modelName} ${v.year}`,
       makeId: v.makeId,
@@ -53,7 +63,7 @@ export default function ManutencaoPage() {
   )
 
   const sortedMods = [...allMods].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    (a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime()
   )
 
   return (
@@ -206,7 +216,7 @@ export default function ManutencaoPage() {
                       </Badge>
                       <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <Calendar className="h-3 w-3" />
-                        {new Date(mod.date).toLocaleDateString("pt-BR")}
+                        {formatDate(mod.date)}
                       </span>
                     </div>
                   </div>
