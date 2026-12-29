@@ -18,15 +18,17 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
 import Link from "next/link"
+import { msg, useI18n } from "@/lib/i18n"
 
 const alertTypes: Record<string, { label: string; icon: typeof Bell }> = {
-  maintenance: { label: "Manutencao", icon: Wrench },
-  inspection: { label: "Inspecao", icon: CheckCircle2 },
-  insurance: { label: "Seguro", icon: Tag },
-  other: { label: "Outro", icon: Bell },
+  maintenance: { label: msg("Manutenção"), icon: Wrench },
+  inspection: { label: msg("Inspeção"), icon: CheckCircle2 },
+  insurance: { label: msg("Seguro"), icon: Tag },
+  other: { label: msg("Outro"), icon: Bell },
 }
 
 export default function AlertasPage() {
+  const { t } = useI18n()
   const vehicles = usePersonalVehicles()
 
   const allAlerts = vehicles.flatMap((v) =>
@@ -47,9 +49,9 @@ export default function AlertasPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 lg:px-6">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground text-balance">Central de Alertas</h1>
+        <h1 className="text-3xl font-bold text-foreground text-balance">{t("Central de Alertas")}</h1>
         <p className="mt-2 text-muted-foreground">
-          Todos os alertas e lembretes dos seus veiculos em um so lugar
+          {t("Todos os alertas e lembretes dos seus veículos em um só lugar")}
         </p>
       </div>
 
@@ -60,14 +62,14 @@ export default function AlertasPage() {
           </div>
           <div className="text-center">
             <h2 className="text-xl font-bold text-foreground">
-              Nenhum alerta registrado
+              {t("Nenhum alerta registrado")}
             </h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              Adicione veiculos pessoais e crie alertas para acompanhar manutencoes
+              {t("Adicione veículos pessoais e crie alertas para acompanhar manutenções")}
             </p>
           </div>
           <Link href="/explorar">
-            <Button>Explorar Veiculos</Button>
+            <Button>{t("Explorar Veículos")}</Button>
           </Link>
         </div>
       ) : (
@@ -75,7 +77,7 @@ export default function AlertasPage() {
           {pending.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Pendentes ({pending.length})
+                {t("Pendentes ({count})", { count: pending.length })}
               </h2>
               {pending.map((alert) => {
                 const AlertIcon = alertTypes[alert.type]?.icon || Bell
@@ -92,11 +94,11 @@ export default function AlertasPage() {
                     <button
                       onClick={() => {
                         vehicleStore.toggleAlert(alert.makeId, alert.modelId, alert.year, alert.id)
-                        toast.success("Alerta concluido!")
+                        toast.success(t("Alerta concluído!"))
                       }}
                       className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground transition-colors hover:border-primary hover:bg-primary/10"
                     >
-                      <span className="sr-only">Concluir</span>
+                      <span className="sr-only">{t("Concluir")}</span>
                     </button>
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -104,12 +106,12 @@ export default function AlertasPage() {
                         {overdue && (
                           <Badge variant="destructive" className="gap-1 text-xs">
                             <AlertTriangle className="h-3 w-3" />
-                            Atrasado
+                            {t("Atrasado")}
                           </Badge>
                         )}
                       </div>
                       <p className="mt-0.5 text-xs text-primary">
-                        <Car className="mr-1 inline h-3 w-3" />
+                        <Car className="me-1 inline h-3 w-3" />
                         {alert.vehicleName}
                         {alert.part && ` · ${pieceLabel(alert.part, alert.partPosition as Position | undefined)}`}
                       </p>
@@ -121,7 +123,7 @@ export default function AlertasPage() {
                       <div className="mt-3 flex flex-wrap gap-3">
                         <Badge variant="outline" className="gap-1 text-xs">
                           <AlertIcon className="h-3 w-3" />
-                          {alertTypes[alert.type]?.label}
+                          {t((alertTypes[alert.type] ?? alertTypes.other).label)}
                         </Badge>
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Calendar className="h-3 w-3" />
@@ -132,10 +134,10 @@ export default function AlertasPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 shrink-0 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
+                      className="h-8 w-8 shrink-0 text-muted-foreground opacity-0 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
                       onClick={() => {
                         vehicleStore.removeAlert(alert.makeId, alert.modelId, alert.year, alert.id)
-                        toast.success("Alerta removido")
+                        toast.success(t("Alerta removido"))
                       }}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -149,7 +151,7 @@ export default function AlertasPage() {
           {completed.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Concluidos ({completed.length})
+                {t("Concluídos ({count})", { count: completed.length })}
               </h2>
               {completed.map((alert) => (
                 <div
@@ -159,7 +161,7 @@ export default function AlertasPage() {
                   <button
                     onClick={() => {
                       vehicleStore.toggleAlert(alert.makeId, alert.modelId, alert.year, alert.id)
-                      toast.info("Alerta reaberto")
+                      toast.info(t("Alerta reaberto"))
                     }}
                     className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
                   >
@@ -172,10 +174,10 @@ export default function AlertasPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 shrink-0 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
+                    className="h-8 w-8 shrink-0 text-muted-foreground opacity-0 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
                     onClick={() => {
                       vehicleStore.removeAlert(alert.makeId, alert.modelId, alert.year, alert.id)
-                      toast.success("Alerta removido")
+                      toast.success(t("Alerta removido"))
                     }}
                   >
                     <Trash2 className="h-4 w-4" />

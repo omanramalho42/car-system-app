@@ -13,7 +13,8 @@ import {
   type MotionValue,
 } from "motion/react"
 import { Stage } from "./stage"
-import { useI18n } from "./i18n"
+import { LanguageSelect } from "@/components/i18n/language-select"
+import { useI18n } from "@/lib/i18n"
 
 const SCENES = 4
 
@@ -135,6 +136,7 @@ function Header({ light }: { light: boolean }) {
         <Car aria-hidden />
         AutoGest
       </Link>
+      <LanguageSelect className="landing-language" />
       <Link href="/meus-veiculos" className="landing-enter">
         {t("Entrar no app")}
       </Link>

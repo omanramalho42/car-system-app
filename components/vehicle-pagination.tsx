@@ -6,6 +6,7 @@ import {
   PaginationItem,
 } from "@/components/ui/pagination"
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/lib/i18n"
 
 /** First, last and the pages around the current one; null marks a gap. */
 export function getPageItems(page: number, pageCount: number): (number | null)[] {
@@ -25,21 +26,22 @@ interface VehiclePaginationProps {
 }
 
 export function VehiclePagination({ page, pageCount, onPageChange }: VehiclePaginationProps) {
+  const { t } = useI18n()
   if (pageCount <= 1) return null
 
   return (
-    <Pagination aria-label="Paginação de veículos">
+    <Pagination aria-label={t("Paginação de veículos")}>
       <PaginationContent>
         <PaginationItem>
           <Button
             variant="ghost"
             className="gap-1 px-2.5"
-            aria-label="Página anterior"
+            aria-label={t("Página anterior")}
             disabled={page === 1}
             onClick={() => onPageChange(page - 1)}
           >
-            <ChevronLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Anterior</span>
+            <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+            <span className="hidden sm:inline">{t("Anterior")}</span>
           </Button>
         </PaginationItem>
         {getPageItems(page, pageCount).map((item, i) => (
@@ -50,7 +52,7 @@ export function VehiclePagination({ page, pageCount, onPageChange }: VehiclePagi
               <Button
                 variant={item === page ? "default" : "ghost"}
                 size="icon"
-                aria-label={`Página ${item}`}
+                aria-label={t("Página {page}", { page: item })}
                 aria-current={item === page ? "page" : undefined}
                 onClick={() => onPageChange(item)}
               >
@@ -63,12 +65,12 @@ export function VehiclePagination({ page, pageCount, onPageChange }: VehiclePagi
           <Button
             variant="ghost"
             className="gap-1 px-2.5"
-            aria-label="Próxima página"
+            aria-label={t("Próxima página")}
             disabled={page === pageCount}
             onClick={() => onPageChange(page + 1)}
           >
-            <span className="hidden sm:inline">Próxima</span>
-            <ChevronRight className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("Próxima")}</span>
+            <ChevronRight className="h-4 w-4 rtl:rotate-180" />
           </Button>
         </PaginationItem>
       </PaginationContent>

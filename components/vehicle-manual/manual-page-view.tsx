@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import type { PDFDocumentProxy } from "pdfjs-dist"
 import { Loader2 } from "lucide-react"
 import { findHits, fold } from "@/lib/manual/search"
+import { useI18n } from "@/lib/i18n"
 
 interface Props {
   doc: PDFDocumentProxy
@@ -21,6 +22,7 @@ interface Mark {
 }
 
 export function ManualPageView({ doc, page, zoom, concepts }: Props) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [width, setWidth] = useState(0)
@@ -108,7 +110,7 @@ export function ManualPageView({ doc, page, zoom, concepts }: Props) {
   return (
     <div ref={containerRef} className="relative min-h-[240px] w-full overflow-x-auto">
       <div className="relative w-fit">
-        <canvas ref={canvasRef} role="img" aria-label={`Página ${page} do manual`} className="block bg-white" />
+        <canvas ref={canvasRef} role="img" aria-label={t("Página {page} do manual", { page })} className="block bg-white" />
         {marks.map((mark, i) => (
           <span key={i} aria-hidden className="absolute rounded-sm bg-yellow-400/45 mix-blend-multiply" style={mark} />
         ))}
@@ -120,7 +122,7 @@ export function ManualPageView({ doc, page, zoom, concepts }: Props) {
       )}
       {failed && (
         <p className="absolute inset-0 flex items-center justify-center bg-card p-4 text-center text-sm text-muted-foreground">
-          Não foi possível mostrar esta página. Baixe o PDF para consultá-la.
+          {t("Não foi possível mostrar esta página. Baixe o PDF para consultá-la.")}
         </p>
       )}
     </div>

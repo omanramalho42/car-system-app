@@ -16,8 +16,10 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { VehicleImage } from "@/components/vehicle-image"
 import { toast } from "sonner"
+import { useI18n } from "@/lib/i18n"
 
 export default function MeusVeiculosPage() {
+  const { t } = useI18n()
   const vehicles = usePersonalVehicles()
 
   const totalAlerts = vehicles.reduce(
@@ -30,9 +32,9 @@ export default function MeusVeiculosPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground text-balance">Meus Veiculos</h1>
+        <h1 className="text-3xl font-bold text-foreground text-balance">{t("Meus Veículos")}</h1>
         <p className="mt-2 text-muted-foreground">
-          Gerencie seus veiculos pessoais, acompanhe manutencoes e personalizacoes
+          {t("Gerencie seus veículos pessoais, acompanhe manutenções e personalizações")}
         </p>
       </div>
 
@@ -45,7 +47,7 @@ export default function MeusVeiculosPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">{vehicles.length}</p>
-                <p className="text-xs text-muted-foreground">Veiculos</p>
+                <p className="text-xs text-muted-foreground">{t("Veículos")}</p>
               </div>
             </div>
           </div>
@@ -56,7 +58,7 @@ export default function MeusVeiculosPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">{totalAlerts}</p>
-                <p className="text-xs text-muted-foreground">Alertas Pendentes</p>
+                <p className="text-xs text-muted-foreground">{t("Alertas Pendentes")}</p>
               </div>
             </div>
           </div>
@@ -67,7 +69,7 @@ export default function MeusVeiculosPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">{totalMods}</p>
-                <p className="text-xs text-muted-foreground">Modificacoes</p>
+                <p className="text-xs text-muted-foreground">{t("Modificações")}</p>
               </div>
             </div>
           </div>
@@ -78,7 +80,7 @@ export default function MeusVeiculosPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">{totalNotes}</p>
-                <p className="text-xs text-muted-foreground">Anotacoes</p>
+                <p className="text-xs text-muted-foreground">{t("Anotações")}</p>
               </div>
             </div>
           </div>
@@ -92,17 +94,16 @@ export default function MeusVeiculosPage() {
           </div>
           <div className="text-center">
             <h2 className="text-xl font-bold text-foreground">
-              Nenhum veiculo adicionado
+              {t("Nenhum veículo adicionado")}
             </h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              Explore os veiculos disponiveis e adicione como seu veiculo pessoal para
-              acompanhar manutencoes, modificacoes e muito mais.
+              {t("Explore os veículos disponíveis e adicione como seu veículo pessoal para acompanhar manutenções, modificações e muito mais.")}
             </p>
           </div>
           <Link href="/explorar">
             <Button className="gap-2">
               <Plus className="h-4 w-4" />
-              Explorar Veiculos
+              {t("Explorar Veículos")}
             </Button>
           </Link>
         </div>
@@ -125,7 +126,7 @@ export default function MeusVeiculosPage() {
                     className="transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-                  <div className="absolute bottom-4 left-4">
+                  <div className="absolute bottom-4 start-4">
                     <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       {vehicle.makeName}
                     </p>
@@ -133,7 +134,7 @@ export default function MeusVeiculosPage() {
                       {vehicle.modelName}
                     </h3>
                   </div>
-                  <Badge className="absolute right-4 top-4 bg-primary text-primary-foreground">
+                  <Badge className="absolute end-4 top-4 bg-primary text-primary-foreground">
                     {vehicle.year}
                   </Badge>
                 </div>
@@ -142,20 +143,20 @@ export default function MeusVeiculosPage() {
                   <div className="mb-4 flex flex-wrap gap-2">
                     <Badge variant="outline" className="gap-1">
                       <Camera className="h-3 w-3" />
-                      {vehicle.photos.length} fotos
+                      {t("{count} fotos", { count: vehicle.photos.length })}
                     </Badge>
                     <Badge variant="outline" className="gap-1">
                       <StickyNote className="h-3 w-3" />
-                      {vehicle.notes.length} notas
+                      {t("{count} notas", { count: vehicle.notes.length })}
                     </Badge>
                     <Badge variant="outline" className="gap-1">
                       <Wrench className="h-3 w-3" />
-                      {vehicle.modifications.length} mods
+                      {t("{count} mods", { count: vehicle.modifications.length })}
                     </Badge>
                     {pendingAlerts > 0 && (
                       <Badge variant="destructive" className="gap-1">
                         <Bell className="h-3 w-3" />
-                        {pendingAlerts} alertas
+                        {t("{count} alertas", { count: pendingAlerts })}
                       </Badge>
                     )}
                   </div>
@@ -164,7 +165,7 @@ export default function MeusVeiculosPage() {
                     <Link href={`/veiculos/${key}`} className="flex-1">
                       <Button variant="default" className="w-full gap-2">
                         <ExternalLink className="h-4 w-4" />
-                        Gerenciar Veiculo
+                        {t("Gerenciar Veículo")}
                       </Button>
                     </Link>
                     <Button
@@ -177,7 +178,7 @@ export default function MeusVeiculosPage() {
                           vehicle.modelId,
                           vehicle.year
                         )
-                        toast.success("Veiculo removido")
+                        toast.success(t("Veículo removido"))
                       }}
                     >
                       <Trash2 className="h-4 w-4" />
