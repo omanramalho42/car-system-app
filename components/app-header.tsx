@@ -21,18 +21,21 @@ import { useState } from "react"
 import { AccountMenu } from "@/components/account-menu"
 import { usePersonalVehicles } from "@/lib/vehicle-store"
 import { cn } from "@/lib/utils"
+import { msg, useI18n } from "@/lib/i18n"
+import { LanguageSelect } from "@/components/i18n/language-select"
 
 const navItems = [
-  { href: "/", label: "Explorar", icon: Search },
-  { href: "/meus-veiculos", label: "Meus Veiculos", icon: Heart },
-  { href: "/lojas", label: "Lojas", icon: Store },
-  { href: "/manutencao", label: "Manutencao", icon: Wrench },
-  { href: "/alertas", label: "Alertas", icon: Bell },
-  { href: "/relatorios", label: "Relatorios", icon: FileText },
-  { href: "/configuracoes", label: "Configuracoes", icon: Settings },
+  { href: "/", label: msg("Explorar"), icon: Search },
+  { href: "/meus-veiculos", label: msg("Meus Veículos"), icon: Heart },
+  { href: "/lojas", label: msg("Lojas"), icon: Store },
+  { href: "/manutencao", label: msg("Manutenção"), icon: Wrench },
+  { href: "/alertas", label: msg("Alertas"), icon: Bell },
+  { href: "/relatorios", label: msg("Relatórios"), icon: FileText },
+  { href: "/configuracoes", label: msg("Configurações"), icon: Settings },
 ]
 
 export function AppHeader() {
+  const { t, dir } = useI18n()
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const vehicles = usePersonalVehicles()
@@ -53,7 +56,7 @@ export function AppHeader() {
           </span>
         </Link>
 
-        <nav className="ml-8 hidden items-center gap-1 xl:flex">
+        <nav className="ms-4 hidden items-center gap-1 xl:flex">
           {navItems.map((item) => {
             const Icon = item.icon
             const isActive = pathname === item.href
@@ -62,14 +65,14 @@ export function AppHeader() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   isActive
                     ? "bg-secondary text-foreground"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
                 <Icon className="h-4 w-4" />
-                {item.label}
+                {t(item.label)}
                 {item.href === "/alertas" && alertCount > 0 && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
                     {alertCount}
@@ -80,11 +83,11 @@ export function AppHeader() {
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ms-auto flex items-center gap-3">
           <Link href="/meus-veiculos">
-            <Button variant="outline" size="sm" className="hidden gap-2 sm:flex">
+            <Button variant="outline" size="sm" className="hidden gap-2 sm:flex xl:max-2xl:hidden">
               <LayoutDashboard className="h-4 w-4" />
-              <span>Meu Painel</span>
+              <span>{t("Meu Painel")}</span>
               {vehicles.length > 0 && (
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-primary-foreground">
                   {vehicles.length}
@@ -93,16 +96,17 @@ export function AppHeader() {
             </Button>
           </Link>
 
+          <LanguageSelect className="hidden sm:flex xl:max-2xl:*:data-[slot=select-value]:hidden" />
           <AccountMenu />
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="xl:hidden">
                 <Menu className="h-5 w-5" />
-                <span className="sr-only">Menu</span>
+                <span className="sr-only">{t("Menu")}</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 bg-background p-0">
+            <SheetContent side={dir === "rtl" ? "right" : "left"} className="w-72 bg-background p-0">
               <div className="flex h-16 items-center gap-2 border-b border-border px-6">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
                   <Car className="h-5 w-5 text-primary-foreground" />
@@ -111,7 +115,7 @@ export function AppHeader() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="ml-auto"
+                  className="ms-auto"
                   onClick={() => setOpen(false)}
                 >
                   <X className="h-5 w-5" />
@@ -134,9 +138,9 @@ export function AppHeader() {
                       )}
                     >
                       <Icon className="h-5 w-5" />
-                      {item.label}
+                      {t(item.label)}
                       {item.href === "/alertas" && alertCount > 0 && (
-                        <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
+                        <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
                           {alertCount}
                         </span>
                       )}
@@ -144,6 +148,9 @@ export function AppHeader() {
                   )
                 })}
               </nav>
+              <div className="px-4 sm:hidden">
+                <LanguageSelect className="w-full" />
+              </div>
             </SheetContent>
           </Sheet>
         </div>

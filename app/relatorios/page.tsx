@@ -13,8 +13,10 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { useI18n } from "@/lib/i18n"
 
 export default function RelatoriosPage() {
+  const { t, formatCurrency } = useI18n()
   const vehicles = usePersonalVehicles()
 
   const stats = vehicles.map((v) => ({
@@ -37,9 +39,9 @@ export default function RelatoriosPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 lg:px-6">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground text-balance">Relatorios</h1>
+        <h1 className="text-3xl font-bold text-foreground text-balance">{t("Relatórios")}</h1>
         <p className="mt-2 text-muted-foreground">
-          Visao geral e estatisticas dos seus veiculos
+          {t("Visão geral e estatísticas dos seus veículos")}
         </p>
       </div>
 
@@ -49,13 +51,13 @@ export default function RelatoriosPage() {
             <FileText className="h-10 w-10 text-muted-foreground" />
           </div>
           <div className="text-center">
-            <h2 className="text-xl font-bold text-foreground">Sem dados</h2>
+            <h2 className="text-xl font-bold text-foreground">{t("Sem dados")}</h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              Adicione veiculos para visualizar relatorios detalhados
+              {t("Adicione veículos para visualizar relatórios detalhados")}
             </p>
           </div>
           <Link href="/">
-            <Button>Explorar Veiculos</Button>
+            <Button>{t("Explorar Veículos")}</Button>
           </Link>
         </div>
       ) : (
@@ -69,7 +71,7 @@ export default function RelatoriosPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">{vehicles.length}</p>
-                  <p className="text-xs text-muted-foreground">Veiculos</p>
+                  <p className="text-xs text-muted-foreground">{t("Veículos")}</p>
                 </div>
               </div>
             </div>
@@ -80,9 +82,9 @@ export default function RelatoriosPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">
-                    R$ {grandTotalCost.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}
+                    {formatCurrency(grandTotalCost)}
                   </p>
-                  <p className="text-xs text-muted-foreground">Total Investido</p>
+                  <p className="text-xs text-muted-foreground">{t("Total Investido")}</p>
                 </div>
               </div>
             </div>
@@ -93,7 +95,7 @@ export default function RelatoriosPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">{grandTotalMods}</p>
-                  <p className="text-xs text-muted-foreground">Modificacoes</p>
+                  <p className="text-xs text-muted-foreground">{t("Modificações")}</p>
                 </div>
               </div>
             </div>
@@ -104,7 +106,7 @@ export default function RelatoriosPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">{grandTotalPhotos}</p>
-                  <p className="text-xs text-muted-foreground">Fotos</p>
+                  <p className="text-xs text-muted-foreground">{t("Fotos")}</p>
                 </div>
               </div>
             </div>
@@ -112,39 +114,39 @@ export default function RelatoriosPage() {
 
           {/* Per vehicle breakdown */}
           <div className="space-y-4">
-            <h2 className="text-lg font-bold text-foreground">Detalhamento por Veiculo</h2>
+            <h2 className="text-lg font-bold text-foreground">{t("Detalhamento por Veículo")}</h2>
             {stats.map((stat) => (
               <div key={stat.key} className="rounded-xl border border-border bg-card p-5">
                 <div className="mb-4 flex items-center justify-between">
                   <h3 className="font-bold text-foreground">{stat.name}</h3>
                   <Link href={`/meus-veiculos/${stat.key}`}>
                     <Button variant="outline" size="sm">
-                      Ver Detalhes
+                      {t("Ver Detalhes")}
                     </Button>
                   </Link>
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                   <div className="rounded-lg bg-secondary p-3 text-center">
                     <p className="text-lg font-bold text-foreground">{stat.photos}</p>
-                    <p className="text-xs text-muted-foreground">Fotos</p>
+                    <p className="text-xs text-muted-foreground">{t("Fotos")}</p>
                   </div>
                   <div className="rounded-lg bg-secondary p-3 text-center">
                     <p className="text-lg font-bold text-foreground">{stat.notes}</p>
-                    <p className="text-xs text-muted-foreground">Notas</p>
+                    <p className="text-xs text-muted-foreground">{t("Notas")}</p>
                   </div>
                   <div className="rounded-lg bg-secondary p-3 text-center">
                     <p className="text-lg font-bold text-foreground">{stat.mods}</p>
-                    <p className="text-xs text-muted-foreground">Mods</p>
+                    <p className="text-xs text-muted-foreground">{t("Mods")}</p>
                   </div>
                   <div className="rounded-lg bg-secondary p-3 text-center">
                     <p className="text-lg font-bold text-foreground">{stat.alerts}</p>
-                    <p className="text-xs text-muted-foreground">Alertas</p>
+                    <p className="text-xs text-muted-foreground">{t("Alertas")}</p>
                   </div>
                   <div className="rounded-lg bg-secondary p-3 text-center sm:col-span-1 col-span-2">
                     <p className="text-lg font-bold text-accent">
-                      R$ {stat.totalCost.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}
+                      {formatCurrency(stat.totalCost)}
                     </p>
-                    <p className="text-xs text-muted-foreground">Investido</p>
+                    <p className="text-xs text-muted-foreground">{t("Investido")}</p>
                   </div>
                 </div>
               </div>

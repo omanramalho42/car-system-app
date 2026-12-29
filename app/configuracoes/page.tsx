@@ -6,8 +6,11 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { usePersonalVehicles, vehicleStore } from "@/lib/vehicle-store"
 import { toast } from "sonner"
+import { useI18n } from "@/lib/i18n"
+import { LanguageSelect } from "@/components/i18n/language-select"
 
 export default function ConfiguracoesPage() {
+  const { t } = useI18n()
   const vehicles = usePersonalVehicles()
 
   const handleExport = () => {
@@ -19,39 +22,44 @@ export default function ConfiguracoesPage() {
     a.download = `autogest-backup-${new Date().toISOString().split("T")[0]}.json`
     a.click()
     URL.revokeObjectURL(url)
-    toast.success("Dados exportados com sucesso!")
+    toast.success(t("Dados exportados com sucesso!"))
   }
 
   const handleClearAll = () => {
-    if (window.confirm("Tem certeza que deseja remover todos os veiculos? Esta acao nao pode ser desfeita.")) {
+    if (window.confirm(t("Tem certeza que deseja remover todos os veículos? Esta ação não pode ser desfeita."))) {
       vehicles.forEach((v) => {
         vehicleStore.removeVehicle(v.makeId, v.modelId, v.year)
       })
-      toast.success("Todos os veiculos foram removidos")
+      toast.success(t("Todos os veículos foram removidos"))
     }
   }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 lg:px-6">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground text-balance">Configuracoes</h1>
+        <h1 className="text-3xl font-bold text-foreground text-balance">{t("Configurações")}</h1>
         <p className="mt-2 text-muted-foreground">
-          Gerencie suas preferencias e dados do aplicativo
+          {t("Gerencie suas preferências e dados do aplicativo")}
         </p>
       </div>
 
       <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6">
+          <div>
+            <h2 className="text-lg font-bold text-foreground">{t("Idioma")}</h2>
+            <p className="text-sm text-muted-foreground">{t("Muda todos os textos do aplicativo")}</p>
+          </div>
+          <LanguageSelect />
+        </div>
+
         {/* About */}
         <div className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-center gap-3 mb-4">
             <Info className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-bold text-foreground">Sobre o AutoGest</h2>
+            <h2 className="text-lg font-bold text-foreground">{t("Sobre o AutoGest")}</h2>
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            AutoGest e uma plataforma completa para gestao de automoveis. Pesquise veiculos
-            utilizando dados oficiais da NHTSA, adicione como veiculos pessoais e
-            acompanhe manutencoes, modificacoes, fotos e alertas para manter seu carro
-            sempre em dia.
+            {t("AutoGest é uma plataforma completa para gestão de automóveis. Pesquise veículos utilizando dados oficiais da NHTSA, adicione como veículos pessoais e acompanhe manutenções, modificações, fotos e alertas para manter seu carro sempre em dia.")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Badge variant="outline">NHTSA vPIC API</Badge>
@@ -64,11 +72,10 @@ export default function ConfiguracoesPage() {
         <div className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-center gap-3 mb-4">
             <Car className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-bold text-foreground">Dados dos Veiculos</h2>
+            <h2 className="text-lg font-bold text-foreground">{t("Dados dos Veículos")}</h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            Voce tem <span className="font-bold text-foreground">{vehicles.length}</span>{" "}
-            veiculo{vehicles.length !== 1 ? "s" : ""} registrado{vehicles.length !== 1 ? "s" : ""}
+            {t("Você tem {count} veículos registrados", { count: vehicles.length })}
           </p>
 
           <Separator className="my-4" />
@@ -76,9 +83,9 @@ export default function ConfiguracoesPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-foreground">Exportar Dados</p>
+                <p className="text-sm font-medium text-foreground">{t("Exportar Dados")}</p>
                 <p className="text-xs text-muted-foreground">
-                  Baixar backup dos seus dados em formato JSON
+                  {t("Baixar backup dos seus dados em formato JSON")}
                 </p>
               </div>
               <Button
@@ -89,7 +96,7 @@ export default function ConfiguracoesPage() {
                 disabled={vehicles.length === 0}
               >
                 <Download className="h-4 w-4" />
-                Exportar
+                {t("Exportar")}
               </Button>
             </div>
 
@@ -98,10 +105,10 @@ export default function ConfiguracoesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-destructive">
-                  Apagar Todos os Dados
+                  {t("Apagar Todos os Dados")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Remove todos os veiculos e dados associados permanentemente
+                  {t("Remove todos os veículos e dados associados permanentemente")}
                 </p>
               </div>
               <Button
@@ -112,7 +119,7 @@ export default function ConfiguracoesPage() {
                 disabled={vehicles.length === 0}
               >
                 <Trash2 className="h-4 w-4" />
-                Apagar Tudo
+                {t("Apagar Tudo")}
               </Button>
             </div>
           </div>
@@ -122,12 +129,10 @@ export default function ConfiguracoesPage() {
         <div className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-center gap-3 mb-4">
             <Settings className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-bold text-foreground">Fonte de Dados</h2>
+            <h2 className="text-lg font-bold text-foreground">{t("Fonte de Dados")}</h2>
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Os dados de veiculos sao fornecidos pela NHTSA (National Highway Traffic
-            Safety Administration) atraves da vPIC API (Vehicle Product Information Catalog).
-            A API fornece informacoes sobre fabricantes, modelos e tipos de veiculos.
+            {t("Os dados de veículos são fornecidos pela NHTSA (National Highway Traffic Safety Administration) através da vPIC API (Vehicle Product Information Catalog). A API fornece informações sobre fabricantes, modelos e tipos de veículos.")}
           </p>
           <div className="mt-4">
             <a
@@ -136,7 +141,7 @@ export default function ConfiguracoesPage() {
               rel="noopener noreferrer"
               className="text-sm text-primary hover:underline"
             >
-              Documentacao da API NHTSA vPIC
+              {t("Documentação da API NHTSA vPIC")}
             </a>
           </div>
         </div>

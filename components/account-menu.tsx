@@ -12,9 +12,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useI18n } from "@/lib/i18n"
 import { authClient } from "@/lib/auth-client"
 
 export function AccountMenu() {
+  const { t } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
   const { data, isPending } = authClient.useSession()
@@ -25,7 +27,7 @@ export function AccountMenu() {
       <Button asChild size="sm" variant="secondary">
         <Link href={pathname === "/entrar" ? "/entrar" : `/entrar?next=${encodeURIComponent(pathname)}`}>
           <LogIn />
-          Entrar
+          {t("Entrar")}
         </Link>
       </Button>
     )
@@ -33,7 +35,7 @@ export function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="icon" aria-label="Sua conta">
+        <Button variant="secondary" size="icon" aria-label={t("Sua conta")}>
           <User />
         </Button>
       </DropdownMenuTrigger>
@@ -46,7 +48,7 @@ export function AccountMenu() {
         <DropdownMenuItem asChild>
           <Link href="/minha-loja">
             <Store />
-            Minha loja
+            {t("Minha loja")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -57,7 +59,7 @@ export function AccountMenu() {
           }}
         >
           <LogOut />
-          Sair
+          {t("Sair")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
