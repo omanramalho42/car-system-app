@@ -1,14 +1,13 @@
 "use client"
 
 import "./landing.css"
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ArrowDown, ArrowRight, Bell, Car, FileText, Fuel, Wrench } from "lucide-react"
 import {
   MotionConfig,
   motion,
   useMotionValueEvent,
-  useReducedMotion,
   useScroll,
   useTransform,
   type MotionValue,
@@ -25,9 +24,22 @@ const rise = {
   transition: { duration: 0.9, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
 }
 
+/** Preferência por menos movimento. Só muda depois da hidratação, para o HTML do servidor bater. */
+function useCalm() {
+  const [calm, setCalm] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const update = () => setCalm(query.matches)
+    update()
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
+  return calm
+}
+
 export function Landing() {
   const { t, chosen, dir } = useI18n()
-  const reducedMotion = useReducedMotion() ?? false
+  const reducedMotion = useCalm()
   const filmRef = useRef<HTMLDivElement>(null)
   const finaleRef = useRef<HTMLElement>(null)
   const workshopRef = useRef<HTMLDivElement>(null)
@@ -160,7 +172,7 @@ function Callout({ tone, title, detail, hold }: { tone: string; title: string; d
 /** O texto passa mais devagar que a página e o carro, o que separa os planos. */
 function Scene({ id, title, text, children }: { id?: string; title: string; text: string; children?: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
-  const reducedMotion = useReducedMotion()
+  const reducedMotion = useCalm()
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] })
   const titleY = useTransform(scrollYProgress, [0, 1], reducedMotion ? [0, 0] : [140, -140])
   const textY = useTransform(scrollYProgress, [0, 1], reducedMotion ? [0, 0] : [230, -230])
@@ -210,7 +222,7 @@ function Word({ progress, from, to, children }: { progress: MotionValue<number>;
 function Manifesto() {
   const { t } = useI18n()
   const ref = useRef<HTMLElement>(null)
-  const reducedMotion = useReducedMotion()
+  const reducedMotion = useCalm()
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] })
   const words = t(
     "É difícil saber em quem confiar na hora de consertar o carro. O AutoGest está sendo feito para mudar isso, com oficinas identificadas, preços que dá para comparar e avaliações de quem já foi atendido."
@@ -233,7 +245,7 @@ function Manifesto() {
 function Quote() {
   const { t } = useI18n()
   const ref = useRef<HTMLElement>(null)
-  const reducedMotion = useReducedMotion()
+  const reducedMotion = useCalm()
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] })
   const paperY = useTransform(scrollYProgress, [0, 1], reducedMotion ? [0, 0] : [120, -120])
   const rotate = useTransform(scrollYProgress, [0, 0.5, 1], reducedMotion ? [0, 0, 0] : [5, -1.5, -5])
@@ -276,7 +288,7 @@ function Quote() {
 function Services({ rtl }: { rtl: boolean }) {
   const { t } = useI18n()
   const ref = useRef<HTMLElement>(null)
-  const reducedMotion = useReducedMotion()
+  const reducedMotion = useCalm()
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] })
   const sign = rtl ? -1 : 1
   const forward = useTransform(scrollYProgress, [0, 1], reducedMotion ? ["0%", "0%"] : ["0%", `${-38 * sign}%`])

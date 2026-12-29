@@ -268,6 +268,8 @@ function Film({ film, finale, play, reducedMotion, rtl, callouts }: StageProps) 
     orbit.phi = Math.min(1.53, orbit.phi + state.y * 0.06)
     camera.position.setFromSpherical(orbit).add(target)
     camera.lookAt(target)
+    // As etiquetas usam a câmera ainda neste quadro, antes do desenho.
+    camera.updateMatrixWorld()
     const shift = tall ? { x: 0, y: 0.17 } : { x: rtl ? pose.aside : -pose.aside, y: 0 }
     camera.setViewOffset(size.width, size.height, shift.x * size.width, shift.y * size.height, size.width, size.height)
 
