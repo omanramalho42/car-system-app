@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { vehicleStore, type Alert, type PersonalVehicle } from "@/lib/vehicle-store"
 import { localToday } from "@/lib/dates"
 import type { PieceRef } from "./car-scene"
-import { partInfo, positionLabel } from "./parts"
+import { partInfo, pieceLabel, positionsOf } from "./parts"
+import { useI18n } from "@/lib/i18n"
 
 /** Monte com `key` diferente a cada peça, para o formulário começar limpo. */
 export function PieceAlertDialog({
@@ -23,7 +24,9 @@ export function PieceAlertDialog({
   piece: PieceRef
   onClose: () => void
 }) {
+  const { t } = useI18n()
   const info = partInfo[piece.part]
+  const positions = positionsOf(piece.part)
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [dueDate, setDueDate] = useState(localToday)
@@ -42,7 +45,7 @@ export function PieceAlertDialog({
       partPosition: position === "all" ? undefined : position,
       severity,
     })
-    toast.success("Alerta criado na peça!")
+    toast.success(t("Alerta criado na peça!"))
     onClose()
   }
 
@@ -50,26 +53,26 @@ export function PieceAlertDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md bg-card">
         <DialogHeader>
-          <DialogTitle className="text-foreground">Novo alerta: {info.label}</DialogTitle>
+          <DialogTitle className="text-foreground">{t("Novo alerta: {part}", { part: t(info.label) })}</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            A peça fica marcada no modelo até você concluir o alerta.
+            {t("A peça fica marcada no modelo até você concluir o alerta.")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="piece-alert-title">O que foi encontrado</Label>
+            <Label htmlFor="piece-alert-title">{t("O que foi encontrado")}</Label>
             <Input
               id="piece-alert-title"
               required
               autoFocus
-              placeholder="Ex: Desgaste irregular"
+              placeholder={t("Ex: Desgaste irregular")}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="bg-input"
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="piece-alert-description">Detalhes (opcional)</Label>
+            <Label htmlFor="piece-alert-description">{t("Detalhes (opcional)")}</Label>
             <Textarea
               id="piece-alert-description"
               value={description}
@@ -77,18 +80,18 @@ export function PieceAlertDialog({
               className="min-h-[60px] bg-input"
             />
           </div>
-          {info.positions && (
+          {positions.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="piece-alert-position">Posição</Label>
+              <Label htmlFor="piece-alert-position">{t("Posição")}</Label>
               <Select value={position} onValueChange={setPosition}>
                 <SelectTrigger id="piece-alert-position" className="w-full bg-input">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todas as posições</SelectItem>
-                  {info.positions.map((p) => (
+                  <SelectItem value="all">{t("Todas as posições")}</SelectItem>
+                  {positions.map((p) => (
                     <SelectItem key={p} value={p}>
-                      <span className="block first-letter:uppercase">{positionLabel(piece.part, p)}</span>
+                      {t(pieceLabel(piece.part, p))}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -97,19 +100,19 @@ export function PieceAlertDialog({
           )}
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="piece-alert-severity">Gravidade</Label>
+              <Label htmlFor="piece-alert-severity">{t("Gravidade")}</Label>
               <Select value={severity} onValueChange={(v) => setSeverity(v as typeof severity)}>
                 <SelectTrigger id="piece-alert-severity" className="w-full bg-input">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="attention">Atenção</SelectItem>
-                  <SelectItem value="critical">Crítico</SelectItem>
+                  <SelectItem value="attention">{t("Atenção")}</SelectItem>
+                  <SelectItem value="critical">{t("Crítico")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="piece-alert-date">Resolver até</Label>
+              <Label htmlFor="piece-alert-date">{t("Resolver até")}</Label>
               <Input
                 id="piece-alert-date"
                 type="date"
@@ -121,7 +124,7 @@ export function PieceAlertDialog({
             </div>
           </div>
           <Button type="submit" className="w-full">
-            Criar alerta
+            {t("Criar alerta")}
           </Button>
         </form>
       </DialogContent>

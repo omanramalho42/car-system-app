@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react"
-import { parseLocalDate } from "./dates"
+import { localToday, parseLocalDate } from "./dates"
+import { deleteSpin } from "./photo-spin"
+import type { BodyType } from "@/components/car-inspector/body-types"
 
 export interface PersonalVehicle {
   makeId: number
@@ -15,7 +17,29 @@ export interface PersonalVehicle {
   fuelRecords: FuelRecord[]
   invoices: Invoice[]
   partPhotos: Record<string, string[]>
+  maintenance: MaintenanceRecord[]
+  healthReadings: HealthReading[]
+  /** Carroceria e cor do modelo 3D escolhidas pelo usuário. */
+  appearance?: { bodyType?: BodyType; paint?: string }
   addedAt: string
+  /** Versao como na tabela FIPE, por exemplo "ASX 2.0 16V 4x2 Flex Aut.". */
+  version?: string
+  /** Ultima quilometragem informada a mao e o dia em que foi informada. */
+  odometer?: number
+  odometerDate?: string
+  /** Acompanhamento de cada item de revisao, pelo id da ficha do modelo. */
+  service?: Record<string, ServiceRecord>
+}
+
+/** O que este carro tem de diferente do intervalo padrao do modelo. */
+export interface ServiceRecord {
+  /** Quilometragem da ultima troca. */
+  lastKm?: number
+  lastDate?: string
+  /** Intervalo escolhido pelo dono, no lugar do indicado na ficha. */
+  everyKm?: number
+  /** O dono nao quer aviso deste item. */
+  muted?: boolean
 }
 
 export interface Note {
@@ -24,6 +48,29 @@ export interface Note {
   content: string
   part?: string
   createdAt: string
+}
+
+export interface MaintenanceRecord {
+  id: string
+  part: string
+  partPosition?: string
+  title: string
+  date: string
+  mileage?: number
+  cost: number
+  workshop?: string
+  notes?: string
+}
+
+export type HealthItem = "battery" | "tires" | "brakes" | "oil"
+
+/** Valor medido na oficina ou pelo dono. A queda até a próxima medição é estimada em lib/health.ts. */
+export interface HealthReading {
+  id: string
+  item: HealthItem
+  percent: number
+  date: string
+  workshop?: string
 }
 
 export interface Modification {
@@ -50,8 +97,9 @@ export interface Alert {
   severity?: "attention" | "critical"
 }
 
-/** O alerta só atrasa no dia seguinte à data limite. */
-export function isAlertOverdue(alert: Pick<Alert, "dueDate">) {
+/** O alerta só atrasa no dia seguinte à data limite, ou ao chegar na quilometragem marcada. */
+export function isAlertOverdue(alert: Pick<Alert, "dueDate" | "dueMileage">, odometer?: number | null) {
+  if (alert.dueMileage && odometer && odometer >= alert.dueMileage) return true
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   return parseLocalDate(alert.dueDate) < today
@@ -102,6 +150,8 @@ function loadFromStorage() {
           fuelRecords: v.fuelRecords || [],
           invoices: v.invoices || [],
           partPhotos: v.partPhotos || {},
+          maintenance: v.maintenance || [],
+          healthReadings: v.healthReadings || [],
         }))
       } catch {
         personalVehicles = []
@@ -141,7 +191,7 @@ export const vehicleStore = {
   addVehicle(
     vehicle: Omit<
       PersonalVehicle,
-      "photos" | "notes" | "modifications" | "alerts" | "fuelRecords" | "invoices" | "partPhotos" | "addedAt"
+      | "photos" | "notes" | "modifications" | "alerts" | "fuelRecords" | "invoices" | "partPhotos" | "maintenance" | "healthReadings" | "addedAt"
     >
   ) {
     const exists = personalVehicles.find(
@@ -159,6 +209,8 @@ export const vehicleStore = {
         fuelRecords: [],
         invoices: [],
         partPhotos: {},
+        maintenance: [],
+        healthReadings: [],
         addedAt: new Date().toISOString(),
       },
     ]
@@ -170,6 +222,20 @@ export const vehicleStore = {
       (v) => !(v.makeId === makeId && v.modelId === modelId && v.year === year)
     )
     emitChange()
+    // Sem IndexedDB (navegação privada em alguns navegadores) não há fotos guardadas para apagar.
+    deleteSpin({ makeId, modelId, year }).catch(() => {})
+  },
+  setVersion(makeId: number, modelId: number, year: number, version: string | undefined) {
+    updateVehicle(makeId, modelId, year, (v) => ({ ...v, version }))
+  },
+  setOdometer(makeId: number, modelId: number, year: number, odometer: number) {
+    updateVehicle(makeId, modelId, year, (v) => ({ ...v, odometer, odometerDate: localToday() }))
+  },
+  updateService(makeId: number, modelId: number, year: number, itemId: string, updates: Partial<ServiceRecord>) {
+    updateVehicle(makeId, modelId, year, (v) => ({
+      ...v,
+      service: { ...v.service, [itemId]: { ...v.service?.[itemId], ...updates } },
+    }))
   },
   isPersonalVehicle(makeId: number, modelId: number, year: number) {
     return personalVehicles.some(
@@ -216,6 +282,27 @@ export const vehicleStore = {
     updateVehicle(makeId, modelId, year, (v) => ({
       ...v,
       notes: v.notes.filter((n) => n.id !== noteId),
+    }))
+  },
+  setAppearance(makeId: number, modelId: number, year: number, appearance: PersonalVehicle["appearance"]) {
+    updateVehicle(makeId, modelId, year, (v) => ({ ...v, appearance: { ...v.appearance, ...appearance } }))
+  },
+  addMaintenance(makeId: number, modelId: number, year: number, record: Omit<MaintenanceRecord, "id">) {
+    updateVehicle(makeId, modelId, year, (v) => ({
+      ...v,
+      maintenance: [...v.maintenance, { ...record, id: crypto.randomUUID() }],
+    }))
+  },
+  removeMaintenance(makeId: number, modelId: number, year: number, recordId: string) {
+    updateVehicle(makeId, modelId, year, (v) => ({
+      ...v,
+      maintenance: v.maintenance.filter((m) => m.id !== recordId),
+    }))
+  },
+  addHealthReading(makeId: number, modelId: number, year: number, reading: Omit<HealthReading, "id">) {
+    updateVehicle(makeId, modelId, year, (v) => ({
+      ...v,
+      healthReadings: [...v.healthReadings, { ...reading, id: crypto.randomUUID() }],
     }))
   },
   addModification(makeId: number, modelId: number, year: number, mod: Omit<Modification, "id">) {

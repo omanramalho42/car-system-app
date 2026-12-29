@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, Space_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { Toaster } from 'sonner'
+import { Assistant } from '@/components/assistant/assistant'
 import { AppHeader } from '@/components/app-header'
 import { LanguageGate } from '@/components/i18n/language-gate'
 import { ManualAutoDownload } from '@/components/vehicle-manual/manual-auto-download'
@@ -67,12 +68,16 @@ export default async function RootLayout({
             <main className="flex-1">
               {children}
             </main>
+            <Assistant />
           </LanguageGate>
         </I18nProvider>
         <Toaster
           theme="dark"
           dir={dir}
           position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'}
+          // Acima do botão da assistente.
+          offset={{ bottom: 104, right: 16, left: 16 }}
+          mobileOffset={{ bottom: 104 }}
           toastOptions={{
             style: {
               background: 'oklch(0.15 0 0)',

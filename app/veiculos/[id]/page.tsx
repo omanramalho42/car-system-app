@@ -51,27 +51,9 @@ export default function VehiclePublicPage({
 
     async function fetchVehicle() {
       try {
-        const makes = [
-          "TOYOTA", "HONDA", "FORD", "CHEVROLET", "BMW",
-          "MERCEDES-BENZ", "AUDI", "VOLKSWAGEN", "NISSAN",
-          "HYUNDAI", "KIA", "MAZDA", "SUBARU", "JEEP",
-          "TESLA", "PORSCHE", "VOLVO", "LEXUS", "FERRARI", "LAMBORGHINI",
-        ]
-        for (const make of makes) {
-          if (cancelled) return
-          const res = await fetch(
-            `/api/vehicles/details?make=${encodeURIComponent(make)}&makeId=${makeId}&modelId=${modelId}&year=${year}`
-          )
-          if (res.ok) {
-            const data = await res.json()
-            if (cancelled) return
-            if (data && !data.error) {
-              setVehicleData({ ...data, year })
-              return
-            }
-          }
-        }
-        if (!cancelled) setVehicleData(null)
+        const res = await fetch(`/api/vehicles/details?makeId=${makeId}&modelId=${modelId}&year=${year}`)
+        const data = res.ok ? await res.json() : null
+        if (!cancelled) setVehicleData(data)
       } catch {
         if (!cancelled) setVehicleData(null)
       } finally {
@@ -104,7 +86,7 @@ export default function VehiclePublicPage({
           <p className="text-sm text-muted-foreground">
             {t("Não foi possível carregar as informações deste veículo")}
           </p>
-          <Link href="/">
+          <Link href="/explorar">
             <Button className="gap-2">
               <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
               {t("Voltar ao Início")}

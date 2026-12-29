@@ -1,6 +1,8 @@
 "use client"
 
 import { usePersonalVehicles } from "@/lib/vehicle-store"
+import { pieceLabel, type Position } from "@/components/car-inspector/parts"
+import { formatDate, parseLocalDate } from "@/lib/dates"
 import {
   Wrench,
   Car,
@@ -13,7 +15,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { msg, useI18n } from "@/lib/i18n"
-import { formatDate } from "@/lib/dates"
 
 const modCategories: Record<string, { label: string; color: string }> = {
   performance: { label: msg("Performance"), color: "bg-chart-1" },
@@ -28,7 +29,15 @@ export default function ManutencaoPage() {
   const vehicles = usePersonalVehicles()
 
   const allMods = vehicles.flatMap((v) =>
-    v.modifications.map((m) => ({
+    [
+      ...v.modifications,
+      ...v.maintenance.map((m) => ({
+        ...m,
+        title: `${t(pieceLabel(m.part, m.partPosition as Position | undefined))}: ${m.title}`,
+        description: [m.workshop, m.notes].filter(Boolean).join(". "),
+        category: "maintenance",
+      })),
+    ].map((m) => ({
       ...m,
       vehicleName: `${v.makeName} ${v.modelName} ${v.year}`,
       makeId: v.makeId,
@@ -56,7 +65,7 @@ export default function ManutencaoPage() {
   )
 
   const sortedMods = [...allMods].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    (a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime()
   )
 
   return (
@@ -83,7 +92,7 @@ export default function ManutencaoPage() {
               {t("Adicione veículos e registre modificações para acompanhar o histórico")}
             </p>
           </div>
-          <Link href="/">
+          <Link href="/explorar">
             <Button>{t("Explorar Veículos")}</Button>
           </Link>
         </div>

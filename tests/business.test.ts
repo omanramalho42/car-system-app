@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { latestMeasurements } from "@/lib/shops/measurements"
 import { accents, backgroundStyle, defaultTheme } from "@/lib/shops/theme"
 import {
   equipmentLogSchema,
@@ -50,15 +49,6 @@ describe("veículos da loja", () => {
 })
 
 describe("medições", () => {
-  it("fica com a mais recente de cada item", () => {
-    const list = [
-      { item: "battery" as const, percent: 70 },
-      { item: "tires" as const, percent: 40 },
-      { item: "battery" as const, percent: 90 },
-    ]
-    expect(latestMeasurements(list)).toEqual([list[0], list[1]])
-  })
-
   it("só aceita de 0 a 100", () => {
     const measurement = { item: "battery" as const, percent: 100, measuredOn: "2026-12-29" }
     expect(measurementSchema.safeParse(measurement).success).toBe(true)

@@ -9,19 +9,20 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { businessToday, formatDate, formatDay } from "@/lib/dates"
+import { healthItems } from "@/lib/health"
 import { msg, useI18n } from "@/lib/i18n"
 import { addMeasurement, deleteVehicle, inviteCustomer } from "@/lib/shops/business-actions"
 import type { VehicleDetail } from "@/lib/shops/business-queries"
 import { formatPhone } from "@/lib/shops/format"
-import { latestMeasurements, measurementLabels, type MeasurementItem } from "@/lib/shops/measurements"
 import type { ShopAccess } from "@/lib/shops/queries"
+import type { HealthItem } from "@/lib/vehicle-store"
 import { ConfirmDialog } from "./confirm-dialog"
 import { FormDialog } from "./form-dialog"
 import { FormField } from "./form-field"
-import { HealthBar } from "./health-bar"
 import { InviteLink } from "./invite-link"
 import { useAction } from "./use-action"
 import { VehicleDialog } from "./vehicle-dialog"
+import { VehicleHealthSummary } from "./vehicle-health-summary"
 
 const statusLabels = { todo: msg("A fazer"), doing: msg("Em andamento"), done: msg("Concluída") }
 
@@ -85,19 +86,12 @@ export function VehicleRecord({
             </div>
             {vehicle.measurements.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                {t("Meça bateria, pneus, freios ou óleo. O valor vale até a próxima visita.")}
+                {t("Meça bateria, pneus, freios ou óleo. O valor cai aos poucos, por estimativa, até a próxima visita.")}
               </p>
             ) : (
               <>
                 <div className="grid gap-6 rounded-xl border border-border bg-card p-5 sm:grid-cols-2">
-                  {latestMeasurements(vehicle.measurements).map((m) => (
-                    <HealthBar
-                      key={m.id}
-                      label={t(measurementLabels[m.item])}
-                      percent={m.percent}
-                      note={t("Medido em {date}", { date: formatDate(m.measuredOn) })}
-                    />
-                  ))}
+                  <VehicleHealthSummary measurements={vehicle.measurements} />
                 </div>
                 <details className="mt-3 text-sm">
                   <summary className="cursor-pointer py-2 text-muted-foreground hover:text-foreground">
@@ -106,7 +100,7 @@ export function VehicleRecord({
                   <ul className="mt-1 divide-y divide-border">
                     {vehicle.measurements.map((m) => (
                       <li key={m.id} className="flex justify-between gap-4 py-2">
-                        <span className="text-foreground">{t(measurementLabels[m.item])}</span>
+                        <span className="text-foreground">{t(healthItems[m.item].label)}</span>
                         <span className="tabular-nums text-muted-foreground">
                           {m.percent}%, {formatDate(m.measuredOn)}
                         </span>
@@ -235,7 +229,7 @@ function MeasurementDialog({
   onClose: () => void
 }) {
   const { t } = useI18n()
-  const [item, setItem] = useState<MeasurementItem>("battery")
+  const [item, setItem] = useState<HealthItem>("battery")
   const [percent, setPercent] = useState("")
   const [measuredOn, setMeasuredOn] = useState(businessToday)
   return (
@@ -252,12 +246,12 @@ function MeasurementDialog({
         <div className="grid gap-5 sm:grid-cols-3">
           <FormField label={t("Item")} error={errors.item}>
             {(field) => (
-              <Select value={item} onValueChange={(value) => setItem(value as MeasurementItem)}>
+              <Select value={item} onValueChange={(value) => setItem(value as HealthItem)}>
                 <SelectTrigger {...field} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(measurementLabels).map(([id, label]) => (
+                  {Object.entries(healthItems).map(([id, { label }]) => (
                     <SelectItem key={id} value={id}>
                       {t(label)}
                     </SelectItem>

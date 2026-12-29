@@ -12,15 +12,17 @@ export function LanguageGate({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="contents" inert={!chosen}>
+      {/* Fora do fluxo enquanto a escolha está aberta: a página não fica com altura para rolar por trás. */}
+      <div className={chosen ? "contents" : "fixed inset-0 overflow-hidden"} inert={!chosen}>
         {children}
       </div>
       {!chosen && (
         <div
+          data-language-gate
           role="dialog"
           aria-modal="true"
           aria-labelledby="language-gate-title"
-          className="fixed inset-0 z-[100] flex overflow-y-auto bg-background p-4"
+          className="fixed inset-0 z-[100] flex overflow-y-auto overscroll-contain bg-background p-4"
         >
           <div className="m-auto w-full max-w-md py-8">
             <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">

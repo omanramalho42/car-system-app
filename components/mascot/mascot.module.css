@@ -1,0 +1,183 @@
+.mascot {
+  overflow: visible;
+}
+
+.mascot :is(.body, .antenna, .leftArm, .rightArm, .pupil, .eyelid, .leftBrow, .rightBrow, .mouth, .dot, .badge) {
+  transform-box: fill-box;
+}
+
+.body {
+  transform-origin: 50% 100%;
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+.antenna {
+  transform-origin: 20% 100%;
+  animation: sway 3.2s ease-in-out infinite;
+}
+
+.leftArm {
+  transform-origin: 100% 50%;
+}
+
+.rightArm {
+  transform-origin: 0% 50%;
+}
+
+.pupil {
+  animation: look 7s ease-in-out infinite;
+}
+
+/* A pálpebra desce de cima; fica recolhida entre as piscadas. */
+.eyelid {
+  transform-origin: 50% 0%;
+  transform: scaleY(0);
+  animation: blink 4.6s linear infinite;
+}
+
+.mouth {
+  transform-origin: 50% 0%;
+  opacity: 0;
+  transform: scaleY(0.2);
+}
+
+.mascot[data-mood="talking"] .mouth {
+  opacity: 1;
+  animation: talk 0.62s ease-in-out infinite;
+}
+
+.mascot[data-mood="talking"] .smile {
+  opacity: 0;
+}
+
+.mascot[data-mood="talking"] .body {
+  animation: chat 1.2s ease-in-out infinite;
+}
+
+.mascot[data-mood="talking"] .rightArm {
+  animation: gesture 1.2s ease-in-out infinite;
+}
+
+.mascot[data-mood="happy"] .mouth {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.mascot[data-mood="happy"] .smile {
+  opacity: 0;
+}
+
+.mascot[data-mood="happy"] .body {
+  animation: hop 0.6s ease-in-out 4;
+}
+
+.mascot[data-mood="happy"] :is(.leftArm, .rightArm) {
+  animation: gesture 0.6s ease-in-out 4;
+}
+
+.mascot[data-mood="listening"] :is(.leftBrow, .rightBrow) {
+  transform: translateY(-4px);
+}
+
+.mascot[data-mood="listening"] .body {
+  animation: none;
+  transform: rotate(3deg);
+}
+
+.mascot[data-mood="thinking"] .pupil {
+  animation: none;
+  transform: translate(4px, -5px);
+}
+
+.mascot[data-mood="thinking"] .leftBrow {
+  transform: translateY(-5px) rotate(-6deg);
+}
+
+.mascot[data-mood="alert"] .leftBrow {
+  transform: translateY(-3px) rotate(-14deg);
+}
+
+.mascot[data-mood="alert"] .rightBrow {
+  transform: translateY(-3px) rotate(14deg);
+}
+
+.dot {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.badge {
+  transform-origin: 50% 50%;
+  animation: hop 1s ease-in-out infinite;
+}
+
+.wave {
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.wave:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+@keyframes breathe {
+  50% { transform: translateY(1.5px) scaleY(0.985); }
+}
+
+@keyframes sway {
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes look {
+  0%, 38%, 100% { transform: translate(0, 0); }
+  44%, 58% { transform: translate(-4px, 1px); }
+  64%, 78% { transform: translate(4px, 0); }
+  84% { transform: translate(0, 0); }
+}
+
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(0); }
+  97% { transform: scaleY(1); }
+}
+
+@keyframes talk {
+  0%, 100% { transform: scaleY(0.25); }
+  20% { transform: scaleY(0.95); }
+  40% { transform: scaleY(0.45); }
+  60% { transform: scaleY(0.8) scaleX(0.85); }
+  80% { transform: scaleY(0.35); }
+}
+
+@keyframes chat {
+  25% { transform: rotate(-1.5deg); }
+  75% { transform: translateY(-1px) rotate(1.5deg); }
+}
+
+@keyframes gesture {
+  50% { transform: rotate(-22deg); }
+}
+
+@keyframes hop {
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot * {
+    animation: none !important;
+  }
+
+  .mascot[data-mood="talking"] .mouth {
+    transform: scaleY(0.7);
+  }
+}

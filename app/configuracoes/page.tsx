@@ -59,10 +59,10 @@ export default function ConfiguracoesPage() {
             <h2 className="text-lg font-bold text-foreground">{t("Sobre o AutoGest")}</h2>
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            {t("AutoGest é uma plataforma completa para gestão de automóveis. Pesquise veículos utilizando dados oficiais da NHTSA, adicione como veículos pessoais e acompanhe manutenções, modificações, fotos e alertas para manter seu carro sempre em dia.")}
+            {t("AutoGest é uma plataforma completa para gestão de automóveis. Pesquise os carros vendidos no Brasil, adicione como veículos pessoais e acompanhe manutenções, modificações, fotos e alertas para manter seu carro sempre em dia.")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Badge variant="outline">NHTSA vPIC API</Badge>
+            <Badge variant="outline">FIPE</Badge>
             <Badge variant="outline">Next.js</Badge>
             <Badge variant="outline">React</Badge>
           </div>
@@ -132,16 +132,16 @@ export default function ConfiguracoesPage() {
             <h2 className="text-lg font-bold text-foreground">{t("Fonte de Dados")}</h2>
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            {t("Os dados de veículos são fornecidos pela NHTSA (National Highway Traffic Safety Administration) através da vPIC API (Vehicle Product Information Catalog). A API fornece informações sobre fabricantes, modelos e tipos de veículos.")}
+            {t("Modelos, versões e preços médios vêm da tabela FIPE. Problemas conhecidos, peças difíceis e intervalos de revisão foram pesquisados em montadoras, recalls, imprensa e relatos de donos, com o link da fonte em cada item.")}
           </p>
           <div className="mt-4">
             <a
-              href="https://vpic.nhtsa.dot.gov/api/"
+              href="https://veiculos.fipe.org.br/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm text-primary hover:underline"
             >
-              {t("Documentação da API NHTSA vPIC")}
+              {t("Consultar a tabela FIPE")}
             </a>
           </div>
         </div>
