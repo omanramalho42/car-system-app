@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { msg } from "@/lib/i18n/translator"
-import { findManualSources, type ManualRequest } from "./catalog"
+import type { ManualRequest, ManualSource } from "./catalog"
 import { extractPages } from "./pdf"
 import { deleteManual, readManual, saveManual, type StoredManual } from "./storage"
 
@@ -18,7 +18,8 @@ export type ManualState =
   | { status: "ready"; manual: StoredManual }
   /** Nenhuma fonte oficial conhecida para este modelo e ano. */
   | { status: "missing" }
-  | { status: "error"; message: string }
+  /** sourceUrl: PDF oficial para abrir direto quando o servidor nao consegue baixar. */
+  | { status: "error"; message: string; sourceUrl?: string }
 
 const CHECKING: ManualState = { status: "checking" }
 const states = new Map<string, ManualState>()
@@ -41,11 +42,30 @@ function startJob(key: string) {
   return job
 }
 
-const idleState = (vehicle: ManualVehicle): ManualState => ({
-  status: findManualSources(vehicle).length > 0 ? "available" : "missing",
-})
+class ManualError extends Error {
+  constructor(
+    message: string,
+    readonly sourceUrl?: string
+  ) {
+    super(message)
+  }
+}
 
-class ManualError extends Error {}
+/** Pergunta ao servico de manuais onde esta o PDF deste carro. */
+async function fetchSources({ makeName, modelName, year }: ManualVehicle): Promise<ManualSource[]> {
+  const params = new URLSearchParams({ make: makeName, model: modelName, year: String(year) })
+  const res = await fetch(`/api/manuals?${params}`)
+  if (!res.ok) throw new Error(`Servico de manuais respondeu ${res.status}`)
+  return (await res.json()).sources
+}
+
+async function idleState(vehicle: ManualVehicle): Promise<ManualState> {
+  try {
+    return { status: (await fetchSources(vehicle)).length > 0 ? "available" : "missing" }
+  } catch {
+    return { status: "error", message: msg("Não foi possível procurar o manual. Verifique a conexão e tente de novo.") }
+  }
+}
 
 async function isPdf(file: Blob) {
   // O cabecalho pode vir depois de alguns bytes de lixo.
@@ -117,6 +137,7 @@ function fail(key: string, signal: AbortSignal, error: unknown) {
     status: "error",
     message:
       error instanceof ManualError ? error.message : msg("Não foi possível baixar o manual. Verifique a conexão e tente de novo."),
+    sourceUrl: error instanceof ManualError ? error.sourceUrl : undefined,
   })
 }
 
@@ -136,13 +157,14 @@ export const manualManager = {
   async check(vehicle: ManualVehicle) {
     const key = manualKey(vehicle)
     if (states.has(key)) return
-    let next = idleState(vehicle)
+    let next: ManualState | undefined
     try {
       const manual = await readManual(key)
       if (manual) next = { status: "ready", manual }
     } catch {
       // Sem IndexedDB (navegacao privada em alguns navegadores): segue como nao baixado.
     }
+    next ??= await idleState(vehicle)
     if (!states.has(key)) setState(key, next)
   },
 
@@ -156,9 +178,10 @@ export const manualManager = {
     const key = manualKey(vehicle)
     const { signal } = startJob(key)
     setState(key, { status: "downloading", ratio: null })
-    let published = false
+    let publishedUrl: string | undefined
     try {
-      for (const source of findManualSources(vehicle)) {
+      for (const source of await fetchSources(vehicle)) {
+        signal.throwIfAborted()
         const params = new URLSearchParams({
           make: vehicle.makeName,
           model: vehicle.modelName,
@@ -170,18 +193,20 @@ export const manualManager = {
         )
         signal.throwIfAborted()
         if (file === "not-found") continue
-        published = true
+        publishedUrl ??= source.url
         if (!file) continue
         const { title, language, note, url } = source
         await indexAndSave(key, file, { title, language, note, sourceUrl: url, origin: "official" }, signal)
         return
       }
-      if (!published) {
+      signal.throwIfAborted()
+      if (!publishedUrl) {
         setState(key, { status: "missing" })
         return
       }
       throw new ManualError(
-        msg("O site da montadora recusou o download automático. Abra o PDF oficial no navegador e envie o arquivo aqui.")
+        msg("O site da montadora recusou o download automático. Abra o PDF oficial no navegador e envie o arquivo aqui."),
+        publishedUrl
       )
     } catch (error) {
       fail(key, signal, error)
@@ -210,7 +235,9 @@ export const manualManager = {
     const key = manualKey(vehicle)
     jobs.get(key)?.abort()
     await deleteManual(key)
-    setState(key, idleState(vehicle))
+    states.delete(key)
+    listeners.forEach((l) => l())
+    await manualManager.check(vehicle)
   },
 }
 

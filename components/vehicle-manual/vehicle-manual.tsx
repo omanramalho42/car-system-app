@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import { BookOpen, Download, ExternalLink, Loader2, MoreVertical, RefreshCw, Trash2, Upload } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { BookOpen, Download, ExternalLink, Loader2, MoreVertical, RefreshCw, Search, Trash2, Upload } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,12 +11,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Progress } from "@/components/ui/progress"
-import { findManualPage, findManualSources } from "@/lib/manual/catalog"
 import { manualKey, manualManager, useManualState, type ManualVehicle } from "@/lib/manual/manager"
+import { findOfficialPage, manualSearchUrl } from "@/lib/manual/pages"
 import { readManualFile, type StoredManual } from "@/lib/manual/storage"
 import { ManualReader } from "./manual-reader"
 import { msg, useI18n } from "@/lib/i18n"
 import type { Translator } from "@/lib/i18n/translator"
+import { cn } from "@/lib/utils"
 
 interface Props {
   vehicle: ManualVehicle
@@ -43,8 +44,8 @@ export function VehicleManual({ vehicle, query, onQueryChange }: Props) {
   const key = manualKey(vehicle)
   const state = useManualState(key)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const page = findManualPage(vehicle)
-  const [source] = findManualSources(vehicle)
+  const [dragging, setDragging] = useState(false)
+  const officialPage = findOfficialPage(vehicle.makeName, locale)
   const name = `${vehicle.makeName} ${vehicle.modelName} ${vehicle.year}`
 
   useEffect(() => {
@@ -53,19 +54,40 @@ export function VehicleManual({ vehicle, query, onQueryChange }: Props) {
 
   const chooseFile = () => fileInputRef.current?.click()
 
-  const uploadButton = (
-    <Button variant="outline" className="gap-2" onClick={chooseFile}>
-      <Upload className="h-4 w-4" />
-      {t("Enviar meu PDF")}
-    </Button>
-  )
-  const pageLink = (
-    <Button variant="outline" className="gap-2" asChild>
-      <a href={page.url} target="_blank" rel="noopener noreferrer">
-        <ExternalLink className="h-4 w-4" />
-        {page.official ? t("Abrir site da {make}", { make: vehicle.makeName }) : t("Procurar na internet")}
-      </a>
-    </Button>
+  const upload = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      await manualManager.upload(vehicle, file)
+    } catch (error) {
+      toast.error(t(error instanceof Error ? error.message : msg("Não foi possível ler este arquivo")))
+    }
+  }
+
+  const uploadArea = (
+    <div
+      className={cn(
+        "flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed p-5 transition-colors",
+        dragging ? "border-primary bg-primary/10" : "border-border"
+      )}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDragging(false)
+        upload(e.dataTransfer.files[0])
+      }}
+    >
+      <Button variant={state.status === "missing" ? "default" : "outline"} className="gap-2" onClick={chooseFile}>
+        <Upload className="h-4 w-4" />
+        {t("Enviar meu PDF")}
+      </Button>
+      <p className="hidden text-xs text-muted-foreground pointer-fine:block">{t("ou arraste o arquivo para cá")}</p>
+    </div>
   )
 
   return (
@@ -76,15 +98,10 @@ export function VehicleManual({ vehicle, query, onQueryChange }: Props) {
         accept="application/pdf,.pdf"
         className="hidden"
         aria-label={t("Arquivo PDF do manual")}
-        onChange={async (e) => {
+        onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = ""
-          if (!file) return
-          try {
-            await manualManager.upload(vehicle, file)
-          } catch (error) {
-            toast.error(t(error instanceof Error ? error.message : msg("Não foi possível ler este arquivo")))
-          }
+          upload(file)
         }}
       />
 
@@ -170,7 +187,7 @@ export function VehicleManual({ vehicle, query, onQueryChange }: Props) {
             <p className="mt-1 text-sm text-muted-foreground">
               {state.status === "available" && t("Baixe o manual oficial para consultar e pesquisar aqui, mesmo sem internet.")}
               {state.status === "missing" &&
-                t("Não encontramos um PDF oficial do {vehicle}. Pegue o arquivo no site e envie aqui para pesquisar nele.", {
+                t("Ainda não encontramos o PDF oficial do {vehicle}. Baixe o arquivo em um destes sites e envie aqui para pesquisar nele.", {
                   vehicle: name,
                 })}
               {state.status === "error" && t(state.message)}
@@ -189,17 +206,34 @@ export function VehicleManual({ vehicle, query, onQueryChange }: Props) {
                 {t("Tentar de novo")}
               </Button>
             )}
-            {state.status === "error" && source && (
+            {state.status === "error" && state.sourceUrl && (
               <Button variant="outline" className="gap-2" asChild>
-                <a href={source.url} target="_blank" rel="noopener noreferrer">
+                <a href={state.sourceUrl} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4" />
                   {t("Abrir PDF oficial")}
                 </a>
               </Button>
             )}
-            {(state.status === "missing" || (state.status === "error" && !source)) && pageLink}
-            {uploadButton}
+            {(state.status === "missing" || (state.status === "error" && !state.sourceUrl)) && (
+              <>
+                <Button variant="outline" className="gap-2" asChild>
+                  <a href={manualSearchUrl(vehicle)} target="_blank" rel="noopener noreferrer">
+                    <Search className="h-4 w-4" />
+                    {t("Procurar na internet")}
+                  </a>
+                </Button>
+                {officialPage && (
+                  <Button variant="outline" className="gap-2" asChild>
+                    <a href={officialPage} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="h-4 w-4" />
+                      {t("Abrir site da {make}", { make: vehicle.makeName })}
+                    </a>
+                  </Button>
+                )}
+              </>
+            )}
           </div>
+          {uploadArea}
         </div>
       )}
     </section>

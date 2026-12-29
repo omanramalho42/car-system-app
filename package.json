@@ -10,7 +10,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
-    "vercel-build": "node scripts/migrate.mjs && next build",
+    "vercel-build": "node scripts/migrate.mjs && node services/manuals/publish.mjs && next build",
+    "manuals:collect": "node services/manuals/collect.mjs",
+    "manuals:publish": "node --env-file-if-exists=.env.local services/manuals/publish.mjs",
     "i18n:check": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
