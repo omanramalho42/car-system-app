@@ -14,26 +14,8 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { VehicleImage } from "@/components/vehicle-image"
 import { toast } from "sonner"
-
-const brandImages: Record<string, string> = {
-  toyota: "https://images.unsplash.com/photo-1559416523-140ddc3d238c?w=600&h=300&fit=crop&auto=format",
-  honda: "https://images.unsplash.com/photo-1609521263047-f8f205293f24?w=600&h=300&fit=crop&auto=format",
-  ford: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=600&h=300&fit=crop&auto=format",
-  bmw: "https://images.unsplash.com/photo-1555215695-3004980ad54e?w=600&h=300&fit=crop&auto=format",
-  "mercedes-benz": "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=600&h=300&fit=crop&auto=format",
-  chevrolet: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=600&h=300&fit=crop&auto=format",
-  audi: "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=600&h=300&fit=crop&auto=format",
-  tesla: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=600&h=300&fit=crop&auto=format",
-  porsche: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600&h=300&fit=crop&auto=format",
-  nissan: "https://images.unsplash.com/photo-1590362891991-f776e747a588?w=600&h=300&fit=crop&auto=format",
-  volkswagen: "https://images.unsplash.com/photo-1622659979722-df9b8cf63fa6?w=600&h=300&fit=crop&auto=format",
-  default: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=600&h=300&fit=crop&auto=format",
-}
-
-function getVehicleImage(makeName: string) {
-  return brandImages[makeName.toLowerCase()] || brandImages.default
-}
 
 export default function MeusVeiculosPage() {
   const vehicles = usePersonalVehicles()
@@ -135,11 +117,12 @@ export default function MeusVeiculosPage() {
                 className="group overflow-hidden rounded-xl border border-border bg-card transition-all hover:border-primary/40"
               >
                 <div className="relative aspect-[16/7] overflow-hidden bg-secondary">
-                  <img
-                    src={getVehicleImage(vehicle.makeName)}
-                    alt={`${vehicle.makeName} ${vehicle.modelName}`}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    crossOrigin="anonymous"
+                  <VehicleImage
+                    makeName={vehicle.makeName}
+                    modelName={vehicle.modelName}
+                    year={vehicle.year}
+                    size="large"
+                    className="transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                   <div className="absolute bottom-4 left-4">

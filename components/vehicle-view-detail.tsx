@@ -9,6 +9,8 @@ import { averageConsumption, formatConsumption } from "@/lib/fuel"
 import { CarInspector } from "@/components/car-inspector"
 import { pieceLabel, type Position } from "@/components/car-inspector/parts"
 import { VehicleOverview, type RecordTab } from "@/components/vehicle-overview"
+import { VehicleImage } from "@/components/vehicle-image"
+import { getListHref } from "@/lib/list-location"
 import { VehicleManual } from "@/components/vehicle-manual/vehicle-manual"
 import { toast } from "sonner"
 import {
@@ -124,25 +126,6 @@ const carParts = [
   { id: "roof", label: "Teto", icon: Car },
 ]
 
-const brandHeroImages: Record<string, string> = {
-  toyota: "https://images.unsplash.com/photo-1559416523-140ddc3d238c?w=900&h=500&fit=crop&auto=format",
-  honda: "https://images.unsplash.com/photo-1609521263047-f8f205293f24?w=900&h=500&fit=crop&auto=format",
-  ford: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=900&h=500&fit=crop&auto=format",
-  bmw: "https://images.unsplash.com/photo-1555215695-3004980ad54e?w=900&h=500&fit=crop&auto=format",
-  "mercedes-benz": "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=900&h=500&fit=crop&auto=format",
-  chevrolet: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=900&h=500&fit=crop&auto=format",
-  audi: "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=900&h=500&fit=crop&auto=format",
-  tesla: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=900&h=500&fit=crop&auto=format",
-  porsche: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=900&h=500&fit=crop&auto=format",
-  nissan: "https://images.unsplash.com/photo-1590362891991-f776e747a588?w=900&h=500&fit=crop&auto=format",
-  volkswagen: "https://images.unsplash.com/photo-1622659979722-df9b8cf63fa6?w=900&h=500&fit=crop&auto=format",
-  default: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900&h=500&fit=crop&auto=format",
-}
-
-function getHeroImage(makeName: string) {
-  return brandHeroImages[makeName.toLowerCase()] || brandHeroImages.default
-}
-
 type TabId = "overview" | "parts" | "manual" | RecordTab
 
 const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
@@ -247,7 +230,7 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
   return (
     <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-4 lg:px-6">
       <Button variant="ghost" size="sm" className="-ml-2 mb-3 gap-2 text-muted-foreground" asChild>
-        <Link href={currentVehicle ? "/meus-veiculos" : "/"}>
+        <Link href={currentVehicle ? "/meus-veiculos" : getListHref()}>
           <ArrowLeft className="h-4 w-4" />
           {currentVehicle ? "Meus veículos" : "Voltar"}
         </Link>
@@ -255,13 +238,17 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
 
       {/* Identificação do veículo e ações principais */}
       <header className="overflow-hidden rounded-xl border border-border bg-card sm:flex">
-        <div className="h-32 shrink-0 bg-secondary sm:h-auto sm:w-56 lg:w-72">
-          <img
-            src={currentVehicle?.photos[0] ?? getHeroImage(makeName)}
-            alt={`${makeName} ${modelName}`}
-            className="h-full w-full object-cover sm:max-h-48"
-            crossOrigin="anonymous"
-          />
+        <div className="relative h-40 shrink-0 bg-secondary sm:h-auto sm:min-h-48 sm:w-56 lg:w-72">
+          {currentVehicle?.photos[0] ? (
+            <img
+              src={currentVehicle.photos[0]}
+              alt={`${makeName} ${modelName}`}
+              className="h-full w-full object-cover sm:max-h-48"
+              crossOrigin="anonymous"
+            />
+          ) : (
+            <VehicleImage makeName={makeName} modelName={modelName} year={year} size="large" showCredit />
+          )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-4 p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
