@@ -11,6 +11,14 @@
     "one": "{count} foto",
     "other": "{count} fotos"
   },
+  "{count} modelos encontrados": {
+    "one": "{count} modelo encontrado",
+    "other": "{count} modelos encontrados"
+  },
+  "{count} modelos vendidos no Brasil": {
+    "one": "{count} modelo vendido no Brasil",
+    "other": "{count} modelos vendidos no Brasil"
+  },
   "{count} mods": {
     "one": "{count} mod",
     "other": "{count} mods"
@@ -30,13 +38,5 @@
   "{count} páginas encontradas": {
     "one": "{count} página encontrada",
     "other": "{count} páginas encontradas"
-  },
-  "{count} veículos disponíveis": {
-    "one": "{count} veículo disponível",
-    "other": "{count} veículos disponíveis"
-  },
-  "{count} veículos encontrados": {
-    "one": "{count} veículo encontrado",
-    "other": "{count} veículos encontrados"
   }
 }

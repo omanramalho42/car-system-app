@@ -33,4 +33,8 @@ describe("parseLocal", () => {
   it("tira o assunto da busca no manual", () => {
     expect(parseLocal("manual: pressão dos pneus")).toEqual({ type: "manual", query: "pressão dos pneus" })
   })
+  it("entende problemas do modelo e a quilometragem atual", () => {
+    expect(parseLocal("problemas crônicos do ASX")).toEqual({ type: "insights" })
+    expect(parseLocal("estou com 78.500 km")).toMatchObject({ name: "save_odometer", draft: { odometer: 78500 } })
+  })
 })

@@ -2,24 +2,30 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import type { PersonalVehicle, FuelRecord, Invoice, Note, Alert } from "@/lib/vehicle-store"
 import { vehicleStore, usePersonalVehicles, isAlertOverdue } from "@/lib/vehicle-store"
 import { formatDate, localToday } from "@/lib/dates"
+import { alertDueText, currentOdometer } from "@/lib/mileage"
+import { parseKm } from "@/components/vehicle-insights/odometer-form"
 import { averageConsumption, formatConsumption } from "@/lib/fuel"
 import { CarInspector, useAppearance } from "@/components/car-inspector"
 import type { PieceRef } from "@/components/car-inspector/car-scene"
 import { partInfo, pieceLabel, type Position, type SystemId } from "@/components/car-inspector/parts"
 import { MaintenanceDialog } from "@/components/maintenance-dialog"
 import { PartDetail, PartIssues, PartList } from "@/components/vehicle-parts"
-import { currentMileage, VehicleOverview, type RecordTab } from "@/components/vehicle-overview"
+import { VehicleOverview, type RecordTab } from "@/components/vehicle-overview"
 import { VehicleImage } from "@/components/vehicle-image"
 import { getListHref } from "@/lib/list-location"
+import { ModelSheet } from "@/components/vehicle-insights/model-sheet"
+import { useVehicleDetails } from "@/components/vehicle-insights/use-vehicle-details"
 import { VehicleManual } from "@/components/vehicle-manual/vehicle-manual"
 import { toast } from "sonner"
 import {
   ArrowLeft,
   BookOpen,
   LayoutDashboard,
+  ClipboardList,
   Heart,
   StickyNote,
   Bell,
@@ -83,7 +89,7 @@ interface Props {
   isPersonal: boolean
 }
 
-type TabId = "overview" | "parts" | "manual" | RecordTab
+type TabId = "overview" | "model" | "parts" | "manual" | RecordTab
 
 const fuelLabels: Record<string, string> = {
   gasolina: msg("Gasolina"),
@@ -117,13 +123,31 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
   const { makeId, modelId, year, makeName, modelName } = vehicleData
   const name = `${makeName} ${modelName}`
   const appearance = useAppearance(currentVehicle, modelName)
+  const router = useRouter()
+  const catalog = useVehicleDetails(makeName, modelName, year)
+  // Antes de salvar o carro, a versão escolhida vale só nesta visita.
+  const [draftVersion, setDraftVersion] = useState<string>()
+  const version = currentVehicle ? currentVehicle.version : draftVersion
+
+  const handleVersionChange = (next: string | undefined) => {
+    if (currentVehicle) vehicleStore.setVersion(makeId, modelId, year, next)
+    else setDraftVersion(next)
+  }
 
   const handleTogglePersonal = () => {
     if (isPersonal) {
       vehicleStore.removeVehicle(makeId, modelId, year)
       toast.success(t("{name} removido dos seus veículos", { name }))
     } else {
-      vehicleStore.addVehicle({ makeId, makeName, modelId, modelName, year, vehicleType: "Passenger Car" })
+      vehicleStore.addVehicle({
+        makeId,
+        makeName,
+        modelId,
+        modelName,
+        year,
+        vehicleType: "Passenger Car",
+        version: draftVersion,
+      })
       toast.success(t("{name} adicionado aos seus veículos!", { name }))
     }
   }
@@ -150,11 +174,12 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
   }
 
   const pendingAlerts = currentVehicle?.alerts.filter((a) => !a.completed).length ?? 0
-  const mileage = currentVehicle ? currentMileage(currentVehicle) : 0
+  const mileage = currentVehicle ? currentOdometer(currentVehicle) : null
   const consumption = currentVehicle ? averageConsumption(currentVehicle.fuelRecords) : null
 
   const allTabs: { id: TabId; label: string; icon: typeof Fuel; hint?: string; count?: number }[] = [
     { id: "overview", label: t("Visão geral"), icon: LayoutDashboard },
+    { id: "model", label: t("Ficha do modelo"), icon: ClipboardList },
     { id: "parts", label: t("Peças"), icon: Settings, hint: t("Modelo 3D e manutenção") },
     {
       id: "alerts",
@@ -168,9 +193,9 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
     { id: "notes", label: t("Anotações"), icon: StickyNote },
     { id: "manual", label: t("Manual"), icon: BookOpen },
   ]
-  // Sem o veículo salvo não há registros: só as peças e o manual para explorar.
-  const tabs = currentVehicle ? allTabs : allTabs.filter((t) => t.id === "parts" || t.id === "manual")
-  const tab = tabs.some((t) => t.id === activeTab) ? activeTab : "parts"
+  // Sem o veículo salvo não há registros: só a ficha, as peças e o manual para explorar.
+  const tabs = currentVehicle ? allTabs : allTabs.filter((t) => t.id === "model" || t.id === "parts" || t.id === "manual")
+  const tab = tabs.some((t) => t.id === activeTab) ? activeTab : "model"
 
   // No celular, a aba aberta por uma ação rápida pode estar fora da área visível da barra.
   useEffect(() => {
@@ -211,8 +236,28 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
           </Button>
           <h1 className="break-words text-2xl font-bold leading-tight text-foreground lg:text-3xl">{modelName}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {[makeName, year, mileage > 0 && `${formatNumber(mileage)} km`].filter(Boolean).join(" · ")}
+            {[makeName, year, mileage !== null && `${formatNumber(mileage)} km`].filter(Boolean).join(" · ")}
           </p>
+          {currentVehicle?.version && (
+            <p className="mt-1 break-words text-sm text-muted-foreground">{currentVehicle.version}</p>
+          )}
+          {!currentVehicle && catalog.details && (
+            <Select
+              value={String(year)}
+              onValueChange={(next) => router.replace(`/veiculos/${makeId}-${modelId}-${next}`)}
+            >
+              <SelectTrigger aria-label={t("Ano do modelo")} className="mt-4 h-11! w-full bg-input text-foreground sm:w-auto lg:h-10! lg:w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {catalog.details.years.map((option) => (
+                  <SelectItem key={option} value={String(option)}>
+                    {t("Ano {year}", { year: option })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {!currentVehicle && (
             <Button className="mt-4 h-11 w-full gap-2 sm:w-auto lg:h-auto lg:min-h-10 lg:w-full lg:whitespace-normal" onClick={handleTogglePersonal}>
               <Heart className="h-4 w-4" />
@@ -279,6 +324,7 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
                 onOpenTab={openTab}
                 onCreate={startCreating}
                 onOpenPart={(part) => openPart({ part })}
+                onOpenModel={() => openTab("model")}
               />
             </div>
             <aside className="flex flex-col gap-4">
@@ -296,6 +342,7 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
                     <InfoRow label={t("Fabricante")} value={makeName} />
                     <InfoRow label={t("Modelo")} value={modelName} />
                     <InfoRow label={t("Ano")} value={String(year)} />
+                    {version && <InfoRow label={t("Versão")} value={version} />}
                     <InfoRow label={t("Adicionado em")} value={formatDate(currentVehicle.addedAt)} />
                   </div>
                   <RemoveVehicleButton name={name} onConfirm={handleTogglePersonal} />
@@ -305,6 +352,18 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
             </aside>
           </TabsContent>
         )}
+
+        <TabsContent value="model">
+          <ModelSheet
+            makeName={makeName}
+            modelName={modelName}
+            year={year}
+            vehicle={currentVehicle}
+            catalog={catalog}
+            version={version}
+            onVersionChange={handleVersionChange}
+          />
+        </TabsContent>
 
         {/* O modelo fica ao lado da peça, para ver os detalhes sem rolar a página. */}
         <TabsContent value="parts" className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -1041,16 +1100,19 @@ function AlertsTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [dueDate, setDueDate] = useState("")
+  const [dueKm, setDueKm] = useState("")
   const [type, setType] = useState<string>("maintenance")
 
   const resetForm = () => {
     setTitle("")
     setDescription("")
     setDueDate("")
+    setDueKm("")
     setType("maintenance")
     setEditingId(null)
   }
 
+  const odometer = currentOdometer(vehicle)
   const alerts = vehicle.alerts || []
   const pending = alerts.filter((a) => !a.completed)
   const completed = alerts.filter((a) => a.completed)
@@ -1061,6 +1123,7 @@ function AlertsTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
       title: title.trim(),
       description: description.trim(),
       dueDate,
+      dueMileage: parseKm(dueKm) ?? undefined,
       type: type as Alert["type"],
     })
     toast.success(t("Alerta criado!"))
@@ -1075,6 +1138,7 @@ function AlertsTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
       title: title.trim(),
       description: description.trim(),
       dueDate,
+      dueMileage: parseKm(dueKm) ?? undefined,
       type: type as Alert["type"],
     })
     toast.success(t("Alerta atualizado!"))
@@ -1088,6 +1152,7 @@ function AlertsTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
     setTitle(alert.title)
     setDescription(alert.description)
     setDueDate(alert.dueDate)
+    setDueKm(alert.dueMileage?.toString() ?? "")
     setType(alert.type)
     setOpen(true)
   }
@@ -1141,6 +1206,18 @@ function AlertsTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
                   </Select>
                 </div>
               </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="alert-km" className="text-xs text-foreground">{t("Ou ao chegar em (km), opcional")}</Label>
+                <Input
+                  id="alert-km"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder={t("Ex: 80.000")}
+                  value={dueKm}
+                  onChange={(e) => setDueKm(e.target.value)}
+                  className="bg-input text-foreground"
+                />
+              </div>
               <Button disabled={!title.trim() || !dueDate} className="w-full" onClick={editingId ? handleEdit : handleAdd}>
                 {editingId ? t("Salvar Alterações") : t("Criar Alerta")}
               </Button>
@@ -1159,7 +1236,7 @@ function AlertsTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
             <div className="flex flex-col gap-1.5 sm:gap-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ">{t("Pendentes")}</p>
               {pending.map((alert) => {
-                const isOverdue = isAlertOverdue(alert)
+                const isOverdue = isAlertOverdue(alert, odometer)
                 return (
                   <div
                     key={alert.id}
@@ -1176,7 +1253,7 @@ function AlertsTab({ vehicle, startOpen, onFormClose }: RecordTabProps) {
                       <p className="truncate text-sm font-medium text-foreground ">{alert.title}</p>
                       <p className="text-xs text-muted-foreground ">
                         {alert.part && `${t(pieceLabel(alert.part, alert.partPosition as Position | undefined))} · `}
-                        {t(isOverdue ? msg("Atrasado desde {date}") : msg("Vence em {date}"), { date: formatDate(alert.dueDate) })}
+                        {alertDueText(alert, odometer)}
                       </p>
                     </div>
                     <Button

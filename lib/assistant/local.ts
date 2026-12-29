@@ -6,6 +6,7 @@ export type LocalIntent =
   | { type: "action"; name: ActionName; draft: Record<string, unknown> }
   | { type: "places"; kind: PlaceKind; city?: string }
   | { type: "manual"; query: string }
+  | { type: "insights" }
   | { type: "alerts" }
   | { type: "summary" }
   | { type: "help" }
@@ -99,6 +100,9 @@ export function parseLocal(message: string): LocalIntent {
       return { type: "places", kind, city }
     }
   }
+  const reading = text.match(/^(?:meu carro )?(?:esta|estou|ta|to)\s+(?:com|em)\s/) && mileage(text)
+  if (reading) return { type: "action", name: "save_odometer", draft: { odometer: reading } }
+  if (/problema|cronic|defeito|dificil de achar|dificeis de achar|revis/.test(text)) return { type: "insights" }
   if (/alerta|vencid|atrasad|pendente/.test(text)) return { type: "alerts" }
   if (/consumo|gasto|resumo|quanto/.test(text)) return { type: "summary" }
   return { type: "help" }

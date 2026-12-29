@@ -1,4 +1,5 @@
 import { averageConsumption } from "@/lib/fuel"
+import { currentOdometer, getActiveReminders, reminderText } from "@/lib/mileage"
 import type { Translator } from "@/lib/i18n/translator"
 import { manualKey } from "@/lib/manual/manager"
 import { isAlertOverdue, type PersonalVehicle } from "@/lib/vehicle-store"
@@ -13,10 +14,6 @@ const NOTICE_KM = 1000
 
 export const vehicleName = (v: Pick<PersonalVehicle, "makeName" | "modelName" | "year">) =>
   `${v.makeName} ${v.modelName} ${v.year}`
-
-export function currentOdometer(vehicle: PersonalVehicle) {
-  return vehicle.fuelRecords.reduce((max, r) => Math.max(max, r.odometer), 0) || null
-}
 
 /** Avisos que a mascote dá por conta própria, sem IA. */
 export function getReminders(vehicles: PersonalVehicle[], { t, formatNumber }: Translator): Reminder[] {
@@ -41,6 +38,15 @@ export function getReminders(vehicles: PersonalVehicle[], { t, formatNumber }: T
       } else if (isAlertOverdue(alert)) {
         reminders.push({ id: alert.id, href, text: t('{name}: "{title}" está atrasado.', { name, title: alert.title }) })
       }
+    }
+
+    for (const reminder of getActiveReminders(vehicle)) {
+      reminders.push({
+        // Dispensar vale só para este ciclo da revisão.
+        id: `${key}-${reminder.insight.id}-${reminder.dueKm}-${reminder.status}`,
+        href,
+        text: `${name}: ${reminder.insight.title}. ${reminderText(reminder)}`,
+      })
     }
 
     // Os dois últimos trechos contra a média de antes. Combustíveis diferentes não se comparam.

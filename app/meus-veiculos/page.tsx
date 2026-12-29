@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { getActiveReminders } from "@/lib/mileage"
 import { usePersonalVehicles, vehicleStore } from "@/lib/vehicle-store"
 import {
   Car,
@@ -23,7 +24,7 @@ export default function MeusVeiculosPage() {
   const vehicles = usePersonalVehicles()
 
   const totalAlerts = vehicles.reduce(
-    (acc, v) => acc + v.alerts.filter((a) => !a.completed).length,
+    (acc, v) => acc + v.alerts.filter((a) => !a.completed).length + getActiveReminders(v).length,
     0
   )
   const totalMods = vehicles.reduce((acc, v) => acc + v.modifications.length, 0)
@@ -111,7 +112,8 @@ export default function MeusVeiculosPage() {
         <div className="grid gap-6 md:grid-cols-2">
           {vehicles.map((vehicle) => {
             const key = `${vehicle.makeId}-${vehicle.modelId}-${vehicle.year}`
-            const pendingAlerts = vehicle.alerts.filter((a) => !a.completed).length
+            const pendingAlerts =
+              vehicle.alerts.filter((a) => !a.completed).length + getActiveReminders(vehicle).length
             return (
               <div
                 key={key}

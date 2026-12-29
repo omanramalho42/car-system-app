@@ -44,6 +44,13 @@ export const actionSchemas = {
     type: z.enum(alertTypes),
     severity: z.enum(["attention", "critical"]),
   }),
+  save_odometer: z.object({ vehicle, odometer: positive.describe("Quilometragem atual no painel") }),
+  save_service: z.object({
+    vehicle,
+    item: z.string().min(1).describe("Campo id de uma revisão (kind maintenance) devolvida por get_model_insights"),
+    lastKm: positive.describe("Quilometragem em que o serviço foi feito"),
+    lastDate: date,
+  }),
   save_note: z.object({
     vehicle,
     title: z.string().min(1),
@@ -56,6 +63,7 @@ export const isAction = (name: string): name is ActionName => name in actionSche
 
 export const querySchemas = {
   get_vehicle_records: z.object({ vehicle }),
+  get_model_insights: z.object({ vehicle }),
   search_manual: z.object({
     vehicle,
     query: z.string().min(2).describe("Uma a três palavras-chave, por exemplo 'pressão dos pneus'"),
@@ -79,9 +87,14 @@ const descriptions: Record<ActionName | QueryName, string> = {
     "Propõe registrar uma nota fiscal ou gasto que não seja abastecimento. O usuário confere e confirma em um cartão antes de salvar.",
   create_alert:
     "Propõe criar um lembrete para o veículo. O usuário confirma em um cartão antes de salvar. Se só houver quilometragem, estime a data pelo uso do carro e diga que é uma estimativa.",
+  save_odometer: "Propõe atualizar a quilometragem atual do carro, que alimenta os avisos de revisão. O usuário confirma antes.",
+  save_service:
+    "Propõe registrar que uma revisão da ficha do modelo foi feita, para o próximo aviso contar a partir dela. O usuário confirma antes. Chame get_model_insights primeiro para saber o id.",
   save_note: "Propõe guardar uma anotação no veículo, por exemplo um sintoma relatado. O usuário confirma antes de salvar.",
   get_vehicle_records:
     "Lê abastecimentos, notas, alertas, anotações e modificações do veículo. Use para responder sobre gastos, consumo ou histórico.",
+  get_model_insights:
+    "Lê a ficha pesquisada do modelo: problemas conhecidos, peças difíceis de achar, revisões por quilometragem e a situação de cada revisão neste carro. Cada item traz a origem (fabricante, recall, imprensa ou donos) e a fonte. Os itens também aparecem para o usuário, com o link. Use antes de falar de problemas crônicos ou revisões.",
   search_manual:
     "Busca no manual do proprietário guardado no aparelho e devolve o texto das páginas encontradas. Use antes de afirmar especificações como óleo, pressão, fluidos, fusíveis e intervalos de revisão.",
   find_places:
