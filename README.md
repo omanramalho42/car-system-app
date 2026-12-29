@@ -21,6 +21,13 @@ remova uma coluna na mesma versão que deixa de usá-la.
 
 A produção usa a branch `main` do Neon, e os previews usam a branch `preview`.
 
+## Assistente (Biela)
+
+Sem configuração, a mascote funciona por comandos simples em português. Para ligar a IA (Claude Opus 5.6, cobrada por
+uso), defina no servidor `ANTHROPIC_API_KEY`, criada em https://platform.claude.com, e `ASSISTANT_ACCESS_CODE`, um código
+longo que a pessoa digita no chat. Faltando uma das duas, a IA fica desligada. O código existe porque qualquer visitante
+pode criar conta: sem ele, todos gastariam os créditos da chave.
+
 ## Testes
 
 ```bash
