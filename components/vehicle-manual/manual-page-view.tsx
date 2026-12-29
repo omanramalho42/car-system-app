@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { PDFDocumentProxy } from "pdfjs-dist"
 import { Loader2 } from "lucide-react"
+import { repairTextItems } from "@/lib/manual/glyphs"
 import { findHits, fold } from "@/lib/manual/search"
 import { useI18n } from "@/lib/i18n"
 
@@ -70,6 +71,7 @@ export function ManualPageView({ doc, page, zoom, concepts }: Props) {
       const found: Mark[] = []
       if (concepts.length > 0) {
         const content = await pdfPage.getTextContent()
+        repairTextItems(content.items)
         const ruler = document.createElement("canvas").getContext("2d")!
         for (const item of content.items) {
           if (!("str" in item) || !item.str.trim()) continue

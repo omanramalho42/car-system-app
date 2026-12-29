@@ -3,13 +3,45 @@
     "one": "Você tem {count} veículo registrado",
     "other": "Você tem {count} veículos registrados"
   },
+  "{count} acharam útil": {
+    "one": "{count} achou útil",
+    "other": "{count} acharam útil"
+  },
   "{count} alertas": {
     "one": "{count} alerta",
     "other": "{count} alertas"
   },
+  "{count} avaliações": {
+    "one": "{count} avaliação",
+    "other": "{count} avaliações"
+  },
+  "{count} com o mesmo problema": {
+    "one": "{count} com o mesmo problema",
+    "other": "{count} com o mesmo problema"
+  },
+  "{count} comentários": {
+    "one": "{count} comentário",
+    "other": "{count} comentários"
+  },
+  "{count} denúncias": {
+    "one": "{count} denúncia",
+    "other": "{count} denúncias"
+  },
+  "{count} dias": {
+    "one": "{count} dia",
+    "other": "{count} dias"
+  },
   "{count} fotos": {
     "one": "{count} foto",
     "other": "{count} fotos"
+  },
+  "{count} modelos encontrados": {
+    "one": "{count} modelo encontrado",
+    "other": "{count} modelos encontrados"
+  },
+  "{count} modelos vendidos no Brasil": {
+    "one": "{count} modelo vendido no Brasil",
+    "other": "{count} modelos vendidos no Brasil"
   },
   "{count} mods": {
     "one": "{count} mod",
@@ -19,6 +51,10 @@
     "one": "{count} nota",
     "other": "{count} notas"
   },
+  "{count} pendentes": {
+    "one": "{count} pendente",
+    "other": "{count} pendentes"
+  },
   "{count} páginas": {
     "one": "{count} página",
     "other": "{count} páginas"
@@ -27,12 +63,8 @@
     "one": "{count} página encontrada",
     "other": "{count} páginas encontradas"
   },
-  "{count} veículos disponíveis": {
-    "one": "{count} veículo disponível",
-    "other": "{count} veículos disponíveis"
-  },
-  "{count} veículos encontrados": {
-    "one": "{count} veículo encontrado",
-    "other": "{count} veículos encontrados"
+  "{count} unidades": {
+    "one": "{count} unidade",
+    "other": "{count} unidades"
   }
 }

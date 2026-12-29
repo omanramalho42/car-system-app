@@ -8,7 +8,6 @@ import { vehicleStore, usePersonalVehicles } from "@/lib/vehicle-store"
 import { toast } from "sonner"
 import Link from "next/link"
 import { useI18n } from "@/lib/i18n"
-import { vehicleTypeLabel } from "@/lib/vehicle-types"
 
 interface VehicleCardProps {
   makeId: number
@@ -16,7 +15,6 @@ interface VehicleCardProps {
   modelId: number
   modelName: string
   year: number
-  vehicleType?: string
 }
 
 export function VehicleCard({
@@ -25,7 +23,6 @@ export function VehicleCard({
   modelId,
   modelName,
   year,
-  vehicleType,
 }: VehicleCardProps) {
   const { t } = useI18n()
   const vehicles = usePersonalVehicles()
@@ -46,7 +43,7 @@ export function VehicleCard({
         modelId,
         modelName,
         year,
-        vehicleType: vehicleType || "Passenger Car",
+        vehicleType: "Passenger Car",
       })
       toast.success(t("{name} adicionado aos seus veículos!", { name: `${makeName} ${modelName}` }))
     }
@@ -69,11 +66,6 @@ export function VehicleCard({
             {isPersonal && (
               <Badge className="bg-primary/90 text-primary-foreground backdrop-blur-sm">
                 {t("Meu Veículo")}
-              </Badge>
-            )}
-            {vehicleType && (
-              <Badge variant="secondary" className="bg-background/80 text-foreground backdrop-blur-sm">
-                {t(vehicleTypeLabel(vehicleType))}
               </Badge>
             )}
           </div>

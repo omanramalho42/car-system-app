@@ -6,6 +6,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { ListFilter, LocateFixed, Map as MapIcon, MapPin, Search, Store, X } from "lucide-react"
 import { toast } from "sonner"
+import { RatingSummary } from "@/components/reviews/stars"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -267,6 +268,7 @@ function ShopCard({
           <p className="text-sm text-muted-foreground">
             {shop.district}, {shop.city} - {shop.state}
           </p>
+          {shop.rating !== null && <RatingSummary average={shop.rating} total={shop.reviewCount} className="mt-1" />}
         </div>
         {onShowOnMap && (
           <Button variant="secondary" size="sm" onClick={onShowOnMap} aria-label={`Mostrar ${shop.name} no mapa`}>

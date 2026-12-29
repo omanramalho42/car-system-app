@@ -147,6 +147,10 @@ const fold = (value: string) =>
 export const isServiceType = (specialty: string, id: string) =>
   serviceTypes[specialty]?.some((service) => service.id === id) ?? false
 
+/** Especialidade de um tipo de serviço padronizado. */
+export const specialtyOfService = (id: string) =>
+  Object.keys(serviceTypes).find((specialty) => isServiceType(specialty, id)) ?? null
+
 /** Especialidades cujo nome ou exemplos contêm o texto: "vela" acha ignição mesmo sem item no catálogo. */
 export function matchSpecialties(query: string) {
   const term = fold(query.trim())

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { findManualSources, isAllowedManualUrl } from "@/lib/manual/catalog"
+import { isAllowedManualUrl } from "@/lib/manual/catalog"
+import { parseManualRequest } from "@/lib/manual/request"
+import { findManualSources } from "@/lib/manual/service"
 
 export const maxDuration = 60
 
@@ -31,15 +33,10 @@ async function fetchFromManufacturer(startUrl: string, signal: AbortSignal) {
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
-  const makeName = params.get("make")
-  const modelName = params.get("model")
-  const year = Number(params.get("year"))
+  const vehicle = parseManualRequest(params)
+  if (!vehicle) return NextResponse.json({ error: "make, model and year are required" }, { status: 400 })
 
-  if (!makeName || !modelName || !Number.isInteger(year)) {
-    return NextResponse.json({ error: "make, model and year are required" }, { status: 400 })
-  }
-
-  const source = findManualSources({ makeName, modelName, year }).find((s) => s.id === params.get("source"))
+  const source = (await findManualSources(vehicle)).find((s) => s.id === params.get("source"))
   if (!source) {
     return NextResponse.json({ error: "Manual not found" }, { status: 404 })
   }

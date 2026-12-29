@@ -1,12 +1,24 @@
-import { Suspense } from "react"
-import { VehicleList } from "@/components/vehicle-list"
+import type { Metadata } from "next"
+import { Archivo } from "next/font/google"
+import { Landing } from "@/components/landing"
+import { getI18n } from "@/lib/i18n/server"
 
-export default function HomePage() {
+const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-display" })
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return {
+    title: t("AutoGest: o histórico do seu carro, peça por peça"),
+    description: t(
+      "Guarde o histórico do seu carro, receba avisos de manutenção e veja as peças em 3D antes de levar para a oficina."
+    ),
+  }
+}
+
+export default function LandingPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
-      <Suspense>
-        <VehicleList />
-      </Suspense>
+    <div className={archivo.variable}>
+      <Landing />
     </div>
   )
 }

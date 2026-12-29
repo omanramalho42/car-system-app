@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { ExternalLink, ImageOff, Pencil, Play, Plus, Trash2 } from "lucide-react"
+import { ClipboardList, ExternalLink, ImageOff, Pencil, Play, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -14,6 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { ShopReviewsTab } from "@/components/reviews/shop-reviews-tab"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -30,10 +31,23 @@ import { formatPrice } from "@/lib/shops/format"
 import type { MediaDriver } from "@/lib/shops/media"
 import type { CatalogItem, ShopWithCatalog } from "@/lib/shops/queries"
 import { specialtyLabel } from "@/lib/shops/specialties"
+import type { PendingVisit, Review } from "@/lib/reviews/queries"
 import { ItemDialog } from "./item-dialog"
 import { ShopForm } from "./shop-form"
 
-export function ShopPanel({ shop, driver }: { shop: ShopWithCatalog; driver: MediaDriver }) {
+export function ShopPanel({
+  shop,
+  driver,
+  newQuotes,
+  reviews,
+  visits,
+}: {
+  shop: ShopWithCatalog
+  driver: MediaDriver
+  newQuotes: number
+  reviews: Review[]
+  visits: PendingVisit[]
+}) {
   const [editing, setEditing] = useState<CatalogItem | "new" | null>(null)
   const [deleting, setDeleting] = useState<CatalogItem | null>(null)
   const [pending, startTransition] = useTransition()
@@ -60,6 +74,13 @@ export function ShopPanel({ shop, driver }: { shop: ShopWithCatalog; driver: Med
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href={`/minha-loja/${shop.id}/orcamentos`}>
+              <ClipboardList />
+              Orçamentos
+              {newQuotes > 0 && <Badge aria-label={`${newQuotes} sem resposta`}>{newQuotes}</Badge>}
+            </Link>
+          </Button>
           {shop.published && (
             <Button asChild variant="outline">
               <Link href={`/lojas/${shop.slug}`}>
@@ -86,6 +107,7 @@ export function ShopPanel({ shop, driver }: { shop: ShopWithCatalog; driver: Med
       <Tabs defaultValue="catalog">
         <TabsList className="mb-6">
           <TabsTrigger value="catalog">Catálogo</TabsTrigger>
+          <TabsTrigger value="reviews">Avaliações</TabsTrigger>
           <TabsTrigger value="data">Dados da loja</TabsTrigger>
         </TabsList>
 
@@ -145,6 +167,15 @@ export function ShopPanel({ shop, driver }: { shop: ShopWithCatalog; driver: Med
               )
             })}
           </ul>
+        </TabsContent>
+
+        <TabsContent value="reviews">
+          <ShopReviewsTab
+            shop={{ id: shop.id, name: shop.name }}
+            items={shop.items.map(({ id, name }) => ({ id, name }))}
+            reviews={reviews}
+            visits={visits}
+          />
         </TabsContent>
 
         <TabsContent value="data">

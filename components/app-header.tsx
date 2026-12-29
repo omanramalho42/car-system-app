@@ -14,10 +14,12 @@ import {
   Settings,
   FileText,
   Store,
+  UsersRound,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useState } from "react"
+import { getActiveReminders } from "@/lib/mileage"
 import { AccountMenu } from "@/components/account-menu"
 import { usePersonalVehicles } from "@/lib/vehicle-store"
 import { cn } from "@/lib/utils"
@@ -25,9 +27,10 @@ import { msg, useI18n } from "@/lib/i18n"
 import { LanguageSelect } from "@/components/i18n/language-select"
 
 const navItems = [
-  { href: "/", label: msg("Explorar"), icon: Search },
+  { href: "/explorar", label: msg("Explorar"), icon: Search },
   { href: "/meus-veiculos", label: msg("Meus Veículos"), icon: Heart },
   { href: "/lojas", label: msg("Lojas"), icon: Store },
+  { href: "/comunidade", label: msg("Comunidade"), icon: UsersRound },
   { href: "/manutencao", label: msg("Manutenção"), icon: Wrench },
   { href: "/alertas", label: msg("Alertas"), icon: Bell },
   { href: "/relatorios", label: msg("Relatórios"), icon: FileText },
@@ -40,14 +43,17 @@ export function AppHeader() {
   const pathname = usePathname()
   const vehicles = usePersonalVehicles()
   const alertCount = vehicles.reduce(
-    (acc, v) => acc + v.alerts.filter((a) => !a.completed).length,
+    (acc, v) => acc + v.alerts.filter((a) => !a.completed).length + getActiveReminders(v).length,
     0
   )
+
+  // A landing tem cabeçalho próprio.
+  if (pathname === "/") return null
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
       <div className="flex h-16 items-center gap-4 px-4 lg:px-6">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/explorar" className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
             <Car className="h-5 w-5 text-primary-foreground" />
           </div>
@@ -71,7 +77,8 @@ export function AppHeader() {
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                <Icon className="h-4 w-4" />
+                {/* Entre xl e 2xl, os textos só cabem sem os ícones. */}
+                <Icon className="h-4 w-4 xl:max-2xl:hidden" />
                 {t(item.label)}
                 {item.href === "/alertas" && alertCount > 0 && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
