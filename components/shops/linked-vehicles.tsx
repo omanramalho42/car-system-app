@@ -4,15 +4,14 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Unlink } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { formatDate, formatDay } from "@/lib/dates"
+import { formatDay } from "@/lib/dates"
 import { useI18n } from "@/lib/i18n"
 import { authClient } from "@/lib/auth-client"
 import { unlinkVehicle } from "@/lib/shops/business-actions"
 import type { LinkedVehicle } from "@/lib/shops/business-queries"
-import { latestMeasurements, measurementLabels } from "@/lib/shops/measurements"
 import { ConfirmDialog } from "./confirm-dialog"
-import { HealthBar } from "./health-bar"
 import { useAction } from "./use-action"
+import { VehicleHealthSummary } from "./vehicle-health-summary"
 
 /** Carros da pessoa registrados por oficinas. Não aparece para quem não tem nenhum. */
 export function LinkedVehicles() {
@@ -67,14 +66,7 @@ export function LinkedVehicles() {
             </div>
             {vehicle.measurements.length > 0 && (
               <div className="grid gap-5 sm:grid-cols-2">
-                {latestMeasurements(vehicle.measurements).map((m) => (
-                  <HealthBar
-                    key={m.id}
-                    label={t(measurementLabels[m.item])}
-                    percent={m.percent}
-                    note={t("Medido em {date}", { date: formatDate(m.measuredOn) })}
-                  />
-                ))}
+                <VehicleHealthSummary measurements={vehicle.measurements} />
               </div>
             )}
             {vehicle.tasks.length > 0 && (
