@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { LogIn, LogOut, Store, User } from "lucide-react"
+import { ClipboardList, LogIn, LogOut, Store, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -45,6 +45,12 @@ export function AccountMenu() {
           <span className="block truncate text-xs font-normal text-muted-foreground">{data.user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/orcamentos">
+            <ClipboardList />
+            {t("Meus orçamentos")}
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/minha-loja">
             <Store />

@@ -7,6 +7,10 @@
     "one": "{count} alerta",
     "other": "{count} alertas"
   },
+  "{count} dias": {
+    "one": "{count} dia",
+    "other": "{count} dias"
+  },
   "{count} fotos": {
     "one": "{count} foto",
     "other": "{count} fotos"
@@ -38,5 +42,9 @@
   "{count} páginas encontradas": {
     "one": "{count} página encontrada",
     "other": "{count} páginas encontradas"
+  },
+  "{count} unidades": {
+    "one": "{count} unidade",
+    "other": "{count} unidades"
   }
 }

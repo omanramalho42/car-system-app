@@ -4,6 +4,7 @@ import { ShopPanel } from "@/components/shops/shop-panel"
 import { ShopsUnavailable } from "@/components/shops/shops-unavailable"
 import { getCurrentUser } from "@/lib/auth"
 import { isDatabaseConfigured } from "@/lib/db"
+import { countNewQuotes } from "@/lib/quotes/queries"
 import { mediaDriver } from "@/lib/shops/media"
 import { getOwnedShop } from "@/lib/shops/queries"
 
@@ -16,5 +17,5 @@ export default async function ShopPanelPage({ params }: { params: Promise<{ id: 
   if (!user) redirect(`/entrar?next=/minha-loja/${encodeURIComponent(id)}`)
   const shop = await getOwnedShop(id, user.id)
   if (!shop) notFound()
-  return <ShopPanel shop={shop} driver={mediaDriver()} />
+  return <ShopPanel shop={shop} driver={mediaDriver()} newQuotes={await countNewQuotes(shop.id)} />
 }
