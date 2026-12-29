@@ -11,9 +11,11 @@ import { pieceLabel, type Position } from "@/components/car-inspector/parts"
 import { VehicleOverview, type RecordTab } from "@/components/vehicle-overview"
 import { VehicleImage } from "@/components/vehicle-image"
 import { getListHref } from "@/lib/list-location"
+import { VehicleManual } from "@/components/vehicle-manual/vehicle-manual"
 import { toast } from "sonner"
 import {
   ArrowLeft,
+  BookOpen,
   ChevronLeft,
   LayoutDashboard,
   Heart,
@@ -124,7 +126,7 @@ const carParts = [
   { id: "roof", label: "Teto", icon: Car },
 ]
 
-type TabId = "overview" | "parts" | RecordTab
+type TabId = "overview" | "parts" | "manual" | RecordTab
 
 const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 
@@ -148,6 +150,7 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
   const [activeTab, setActiveTab] = useState<TabId>("overview")
   // Aba cujo formulário deve abrir direto, a partir de uma ação rápida.
   const [creatingIn, setCreatingIn] = useState<RecordTab | null>(null)
+  const [manualQuery, setManualQuery] = useState("")
   const tabListRef = useRef<HTMLDivElement>(null)
   const vehicles = usePersonalVehicles()
 
@@ -189,19 +192,26 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
     setActiveTab(tab)
   }
 
+  const searchManualFor = (term: string) => {
+    setManualQuery(term)
+    openTab("manual")
+  }
+
   const pendingAlerts = currentVehicle?.alerts?.filter((a) => !a.completed).length || 0
   const part = carParts.find((p) => p.id === selectedPart)
 
-  const tabs: { id: TabId; label: string; icon: typeof Fuel; count?: number }[] = [
+  const allTabs: { id: TabId; label: string; icon: typeof Fuel; count?: number }[] = [
     { id: "overview", label: "Visão geral", icon: LayoutDashboard },
     { id: "parts", label: "Peças", icon: Settings },
+    { id: "manual", label: "Manual", icon: BookOpen },
     { id: "alerts", label: "Alertas", icon: Bell, count: pendingAlerts },
     { id: "fuel", label: "Combustível", icon: Fuel },
     { id: "invoices", label: "Notas fiscais", icon: FileText },
     { id: "notes", label: "Anotações", icon: StickyNote },
   ]
-  // Sem o veículo salvo só existem as peças para explorar.
-  const tab = currentVehicle ? activeTab : "parts"
+  // Sem o veículo salvo não há registros: só as peças e o manual para explorar.
+  const tabs = currentVehicle ? allTabs : allTabs.filter((t) => t.id === "parts" || t.id === "manual")
+  const tab = tabs.some((t) => t.id === activeTab) ? activeTab : "parts"
 
   // No celular, a aba aberta por uma ação rápida pode estar fora da área visível da barra.
   useEffect(() => {
@@ -251,7 +261,7 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
             {currentVehicle && <RemoveVehicleButton name={`${makeName} ${modelName}`} onConfirm={handleTogglePersonal} />}
           </div>
           {currentVehicle ? (
-            <div role="group" aria-label="Registrar" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <div role="group" aria-label="Ações do veículo" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {quickActions.map(({ tab: target, label, icon: Icon }) => (
                 <Button
                   key={target}
@@ -264,38 +274,50 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
                   <Plus className="ml-auto hidden h-4 w-4 text-muted-foreground sm:block" />
                 </Button>
               ))}
+              <Button
+                variant="outline"
+                className="col-span-2 h-11 justify-start gap-2 sm:h-10"
+                onClick={() => openTab("manual")}
+              >
+                <BookOpen className="h-4 w-4 text-primary" />
+                Consultar manual
+              </Button>
             </div>
           ) : (
-            <Button className="h-11 gap-2 self-start sm:h-10" onClick={handleTogglePersonal}>
-              <Heart className="h-4 w-4" />
-              Adicionar aos meus veículos
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button className="h-11 gap-2 sm:h-10" onClick={handleTogglePersonal}>
+                <Heart className="h-4 w-4" />
+                Adicionar aos meus veículos
+              </Button>
+              <Button variant="outline" className="h-11 gap-2 sm:h-10" onClick={() => openTab("manual")}>
+                <BookOpen className="h-4 w-4" />
+                Consultar manual
+              </Button>
+            </div>
           )}
         </div>
       </header>
 
       <Tabs value={tab} onValueChange={(value) => openTab(value as TabId)} className="mt-4 gap-4">
-        {currentVehicle && (
-          <div className="sticky top-16 z-30 -mx-3 border-b border-border bg-background px-3 sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6">
-            <TabsList ref={tabListRef} className="h-auto w-full justify-start relative gap-1 overflow-x-auto rounded-none bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {tabs.map(({ id, label, icon: TabIcon, count }) => (
-                <TabsTrigger
-                  key={id}
-                  value={id}
-                  className="h-12 flex-none gap-2 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-sm text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:px-4"
-                >
-                  <TabIcon className="h-4 w-4" />
-                  {label}
-                  {!!count && (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
-                      {count}
-                    </span>
-                  )}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-        )}
+        <div className="sticky top-16 z-30 -mx-3 border-b border-border bg-background px-3 sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6">
+          <TabsList ref={tabListRef} className="h-auto w-full justify-start relative gap-1 overflow-x-auto rounded-none bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tabs.map(({ id, label, icon: TabIcon, count }) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                className="h-12 flex-none gap-2 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-sm text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:px-4"
+              >
+                <TabIcon className="h-4 w-4" />
+                {label}
+                {!!count && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">
+                    {count}
+                  </span>
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         {currentVehicle && (
           <TabsContent value="overview" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -328,15 +350,28 @@ export function VehicleViewDetail({ vehicleData, personalVehicle, isPersonal }: 
                 Todas as peças
               </Button>
               {currentVehicle ? (
-                <PartDetailPanel key={part.id} part={part} vehicle={currentVehicle} />
+                <PartDetailPanel
+                  key={part.id}
+                  part={part}
+                  vehicle={currentVehicle}
+                  onSearchManual={() => searchManualFor(part.label)}
+                />
               ) : (
                 <div className="rounded-xl border border-border bg-card p-4">
                   <h2 className="font-bold text-foreground">{part.label}</h2>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{partDescriptions[part.id]}</p>
+                  <Button variant="outline" className="mt-4 gap-2" onClick={() => searchManualFor(part.label)}>
+                    <BookOpen className="h-4 w-4" />
+                    Ver no manual
+                  </Button>
                 </div>
               )}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="manual" className={panelClass}>
+          <VehicleManual vehicle={vehicleData} query={manualQuery} onQueryChange={setManualQuery} />
         </TabsContent>
 
         {currentVehicle && (
@@ -375,7 +410,7 @@ function RemoveVehicleButton({ name, onConfirm }: { name: string; onConfirm: () 
         <AlertDialogHeader>
           <AlertDialogTitle>Remover {name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Os alertas, abastecimentos, notas fiscais, fotos e anotações deste veículo serão apagados. Não dá para desfazer.
+            Os alertas, abastecimentos, notas fiscais, fotos, anotações e o manual guardado deste veículo serão apagados. Não dá para desfazer.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -527,9 +562,11 @@ function AddPhotoDialog({ vehicle }: { vehicle: PersonalVehicle }) {
 function PartDetailPanel({
   part,
   vehicle,
+  onSearchManual,
 }: {
   part: typeof carParts[0]
   vehicle: PersonalVehicle
+  onSearchManual: () => void
 }) {
   const [addPhotoOpen, setAddPhotoOpen] = useState(false)
   const [addNoteOpen, setAddNoteOpen] = useState(false)
@@ -556,6 +593,10 @@ function PartDetailPanel({
           <p className="text-xs text-muted-foreground">{photos.length} {photos.length === 1 ? "foto" : "fotos"} e {notes.length} {notes.length === 1 ? "anotação" : "anotações"}</p>
         </div>
         <div className="grid w-full grid-cols-3 gap-2">
+          <Button variant="outline" size="sm" className="col-span-3 gap-1.5" onClick={onSearchManual}>
+            <BookOpen className="h-3.5 w-3.5" />
+            Ver no manual
+          </Button>
           {/* Attach File Dialog */}
           <Dialog open={attachOpen} onOpenChange={setAttachOpen}>
             <DialogTrigger asChild>
