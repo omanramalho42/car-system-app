@@ -18,11 +18,14 @@ export function ShopQuoteView({
   quote,
   visit,
   templates,
+  partPrices,
 }: {
   shop: { id: string; name: string; specialties: string[] }
   quote: ShopQuote
   visit: QuoteVisit | null
   templates: ShopQuoteTemplate[]
+  /** Pesquisa de preço de peças ligada neste ambiente. */
+  partPrices: boolean
 }) {
   const { t, locale } = useI18n()
   const editable = quote.status === "requested" || quote.status === "sent" || quote.status === "declined"
@@ -71,7 +74,7 @@ export function ShopQuoteView({
         </Button>
       )}
       {editable && (
-        <QuoteEditor shopId={shop.id} shopSpecialties={shop.specialties} quote={quote} templates={templates} />
+        <QuoteEditor shopId={shop.id} shopSpecialties={shop.specialties} quote={quote} templates={templates} partPrices={partPrices} />
       )}
       {quote.status === "approved" && <QuoteDocument quote={quote} />}
     </div>

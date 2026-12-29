@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { ShopQuoteView } from "@/components/quotes/shop-quote-view"
 import { getI18n } from "@/lib/i18n/server"
+import { isPricewiseConfigured } from "@/lib/parts/pricewise"
 import { getShopQuote, listQuoteTemplates } from "@/lib/quotes/queries"
 import { getQuoteVisit } from "@/lib/reviews/queries"
 import { requireOwnedShop } from "@/lib/shops/access"
@@ -23,6 +24,7 @@ export default async function ShopQuotePage({ params }: { params: Promise<{ id: 
       quote={quote}
       visit={visit}
       templates={templates}
+      partPrices={isPricewiseConfigured()}
     />
   )
 }

@@ -7,17 +7,21 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useI18n } from "@/lib/i18n"
 import type { ServiceType } from "@/lib/shops/specialties"
-import type { DraftItem } from "./draft"
+import { toPriceText, type DraftItem } from "./draft"
+import { PartPrices } from "./part-prices"
 
 const OTHER = "outro"
 
 export function QuoteItemRow({
+  shopId,
   item,
   types,
   error,
   onChange,
   onRemove,
 }: {
+  /** Nulo quando a pesquisa de preços está desligada. */
+  shopId: string | null
   item: DraftItem
   types: ServiceType[]
   error: (field: string) => string | undefined
@@ -107,6 +111,9 @@ export function QuoteItemRow({
           <Trash2 />
         </Button>
       </div>
+      {isPart && shopId && (
+        <PartPrices shopId={shopId} item={item} onUse={(cents) => onChange({ price: toPriceText(cents) })} />
+      )}
     </li>
   )
 }
