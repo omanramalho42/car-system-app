@@ -15,7 +15,7 @@ import { msg, useI18n } from "@/lib/i18n"
 import { deleteQuoteTemplate, saveQuote, saveQuoteTemplate, type QuoteResult } from "@/lib/quotes/actions"
 import { addDays, quoteTotals, todayInBrazil } from "@/lib/quotes/format"
 import type { ShopQuote, ShopQuoteTemplate } from "@/lib/quotes/queries"
-import { starterTemplatesFor } from "@/lib/quotes/starter-templates"
+import { starterTemplatesFor, translateStarter } from "@/lib/quotes/starter-templates"
 import type { QuoteContent } from "@/lib/quotes/types"
 import { serviceTypes, specialties } from "@/lib/shops/specialties"
 import { emptyDraft, fromDraft, hasInvalidPrice, toDraft, toWholeNumber, type DraftItem } from "./draft"
@@ -194,8 +194,8 @@ export function QuoteEditor({
             ))}
             {starters.map((starter) => (
               <li key={starter.id}>
-                <Button type="button" variant="secondary" className="h-auto min-h-9 whitespace-normal" onClick={() => applyTemplate(starter.content)}>
-                  {starter.content.title}
+                <Button type="button" variant="secondary" className="h-auto min-h-9 whitespace-normal" onClick={() => applyTemplate(translateStarter(starter, t))}>
+                  {t(starter.content.title)}
                 </Button>
               </li>
             ))}
