@@ -1,0 +1,61 @@
+import { averageConsumption } from "@/lib/fuel"
+import { manualKey } from "@/lib/manual/manager"
+import { isAlertOverdue, type PersonalVehicle } from "@/lib/vehicle-store"
+
+export interface Reminder {
+  id: string
+  text: string
+  href: string
+}
+
+const NOTICE_KM = 1000
+
+export const vehicleName = (v: Pick<PersonalVehicle, "makeName" | "modelName" | "year">) =>
+  `${v.makeName} ${v.modelName} ${v.year}`
+
+export function currentOdometer(vehicle: PersonalVehicle) {
+  return vehicle.fuelRecords.reduce((max, r) => Math.max(max, r.odometer), 0) || null
+}
+
+/** Avisos que a mascote dá por conta própria, sem IA. */
+export function getReminders(vehicles: PersonalVehicle[]): Reminder[] {
+  return vehicles.flatMap((vehicle) => {
+    const key = manualKey(vehicle)
+    const name = `${vehicle.makeName} ${vehicle.modelName}`
+    const href = `/veiculos/${key}`
+    const odometer = currentOdometer(vehicle)
+    const reminders: Reminder[] = []
+
+    for (const alert of vehicle.alerts) {
+      if (alert.completed) continue
+      const left = alert.dueMileage && odometer ? alert.dueMileage - odometer : null
+      if (left !== null && left <= 0) {
+        reminders.push({ id: alert.id, href, text: `${name}: "${alert.title}" já passou da quilometragem prevista.` })
+      } else if (left !== null && left <= NOTICE_KM) {
+        reminders.push({
+          id: alert.id,
+          href,
+          text: `${name}: faltam ${left.toLocaleString("pt-BR")} km para "${alert.title}".`,
+        })
+      } else if (isAlertOverdue(alert)) {
+        reminders.push({ id: alert.id, href, text: `${name}: "${alert.title}" está atrasado.` })
+      }
+    }
+
+    // Os dois últimos trechos contra a média de antes. Combustíveis diferentes não se comparam.
+    const records = [...vehicle.fuelRecords].sort((a, b) => a.odometer - b.odometer)
+    if (records.length >= 6 && new Set(records.map((r) => r.fuelType)).size === 1) {
+      const recent = averageConsumption(records.slice(-3))
+      const before = averageConsumption(records.slice(0, -2))
+      if (recent && before && recent < before * 0.8) {
+        const drop = Math.round((1 - recent / before) * 100)
+        reminders.push({
+          id: `consumption-${key}-${records.at(-1)!.id}`,
+          href,
+          text: `${name}: o consumo piorou ${drop}% nos últimos abastecimentos. Vale checar pneus, filtro de ar e velas.`,
+        })
+      }
+    }
+    return reminders
+  })
+}
