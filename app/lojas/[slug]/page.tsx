@@ -2,7 +2,7 @@ import { cache } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, BadgeCheck, MessageCircle, Navigation, Phone } from "lucide-react"
+import { ArrowLeft, BadgeCheck, ClipboardList, MessageCircle, Navigation, Phone } from "lucide-react"
 import { ShopCatalog } from "@/components/shops/shop-catalog"
 import { ShopsUnavailable } from "@/components/shops/shops-unavailable"
 import { Button } from "@/components/ui/button"
@@ -53,14 +53,20 @@ export default async function ShopPage({ params }: Props) {
             <p className="mt-4 max-w-prose whitespace-pre-line break-words text-foreground">{shop.description}</p>
           )}
           <div className="mt-8">
-            <ShopCatalog items={items} shopName={shop.name} whatsapp={shop.whatsapp} />
+            <ShopCatalog items={items} shopName={shop.name} shopSlug={shop.slug} whatsapp={shop.whatsapp} />
           </div>
         </div>
 
         <aside className="flex flex-col gap-6 lg:order-none">
           <div className="flex flex-col gap-2">
+            <Button asChild size="lg">
+              <Link href={`/lojas/${shop.slug}/orcamento`}>
+                <ClipboardList />
+                Pedir orçamento
+              </Link>
+            </Button>
             {shop.whatsapp && (
-              <Button asChild size="lg">
+              <Button asChild size="lg" variant="secondary">
                 <a href={`https://wa.me/55${shop.whatsapp}`} target="_blank" rel="noopener noreferrer">
                   <MessageCircle />
                   Chamar no WhatsApp

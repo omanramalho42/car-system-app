@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { ExternalLink, ImageOff, Pencil, Play, Plus, Trash2 } from "lucide-react"
+import { ClipboardList, ExternalLink, ImageOff, Pencil, Play, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -33,7 +33,15 @@ import { specialtyLabel } from "@/lib/shops/specialties"
 import { ItemDialog } from "./item-dialog"
 import { ShopForm } from "./shop-form"
 
-export function ShopPanel({ shop, driver }: { shop: ShopWithCatalog; driver: MediaDriver }) {
+export function ShopPanel({
+  shop,
+  driver,
+  newQuotes,
+}: {
+  shop: ShopWithCatalog
+  driver: MediaDriver
+  newQuotes: number
+}) {
   const [editing, setEditing] = useState<CatalogItem | "new" | null>(null)
   const [deleting, setDeleting] = useState<CatalogItem | null>(null)
   const [pending, startTransition] = useTransition()
@@ -60,6 +68,13 @@ export function ShopPanel({ shop, driver }: { shop: ShopWithCatalog; driver: Med
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href={`/minha-loja/${shop.id}/orcamentos`}>
+              <ClipboardList />
+              Orçamentos
+              {newQuotes > 0 && <Badge aria-label={`${newQuotes} sem resposta`}>{newQuotes}</Badge>}
+            </Link>
+          </Button>
           {shop.published && (
             <Button asChild variant="outline">
               <Link href={`/lojas/${shop.slug}`}>

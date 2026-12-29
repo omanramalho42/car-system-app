@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   doublePrecision,
   index,
   integer,
@@ -15,6 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
+import type { QuoteContent } from "@/lib/quotes/types"
 import type { OpeningHours } from "@/lib/shops/opening-hours"
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
@@ -227,4 +229,98 @@ export const catalogItemsRelations = relations(catalogItems, ({ one, many }) => 
 
 export const catalogMediaRelations = relations(catalogMedia, ({ one }) => ({
   item: one(catalogItems, { fields: [catalogMedia.itemId], references: [catalogItems.id] }),
+}))
+
+/* Orçamentos */
+
+export const quoteStatus = pgEnum("quote_status", ["requested", "sent", "approved", "declined", "cancelled"])
+export const quoteItemKind = pgEnum("quote_item_kind", ["service", "part"])
+export const partSupplier = pgEnum("part_supplier", ["shop", "customer"])
+
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: quoteStatus("status").notNull().default("requested"),
+    /** Cópia do veículo no momento do pedido: os veículos do cliente ainda ficam só no navegador dele. */
+    vehicleMake: text("vehicle_make").notNull(),
+    vehicleModel: text("vehicle_model").notNull(),
+    vehicleYear: integer("vehicle_year").notNull(),
+    vehiclePlate: text("vehicle_plate"),
+    vehicleMileage: integer("vehicle_mileage"),
+    customerPhone: text("customer_phone"),
+    problem: text("problem").notNull(),
+    /** Daqui para baixo é a resposta da oficina, que o cliente só vê depois do envio. */
+    title: text("title").notNull().default(""),
+    plan: text("plan").notNull().default(""),
+    executionDays: integer("execution_days"),
+    warrantyDays: integer("warranty_days"),
+    validUntil: date("valid_until", { mode: "string" }),
+    /** Também identifica a versão que o cliente leu, para ele não aprovar outra sem ver. */
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    declineReason: text("decline_reason"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("quotes_shop_idx").on(t.shopId, t.status), index("quotes_customer_idx").on(t.customerId)]
+)
+
+export const quoteItems = pgTable(
+  "quote_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    quoteId: uuid("quote_id")
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    kind: quoteItemKind("kind").notNull(),
+    /** Tipo padronizado de lib/shops/specialties.ts. Nulo em peças e em serviços fora da lista. */
+    serviceType: text("service_type"),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    brand: text("brand"),
+    partCode: text("part_code"),
+    quantity: integer("quantity").notNull().default(1),
+    /** Em centavos. Nulo em rascunhos e em peças que o cliente compra sem estimativa. */
+    unitPriceCents: integer("unit_price_cents"),
+    suppliedBy: partSupplier("supplied_by").notNull().default("shop"),
+  },
+  (t) => [
+    uniqueIndex("quote_items_position_idx").on(t.quoteId, t.position),
+    check("quote_items_quantity_check", sql`${t.quantity} > 0`),
+    check("quote_items_price_check", sql`${t.unitPriceCents} >= 0`),
+  ]
+)
+
+/** Modelos da oficina. O conteúdo é sempre lido e gravado inteiro, por isso fica em JSON. */
+export const quoteTemplates = pgTable(
+  "quote_templates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    content: jsonb("content").$type<QuoteContent>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("quote_templates_name_idx").on(t.shopId, t.name)]
+)
+
+export const quotesRelations = relations(quotes, ({ one, many }) => ({
+  shop: one(shops, { fields: [quotes.shopId], references: [shops.id] }),
+  customer: one(user, { fields: [quotes.customerId], references: [user.id] }),
+  items: many(quoteItems),
+}))
+
+export const quoteItemsRelations = relations(quoteItems, ({ one }) => ({
+  quote: one(quotes, { fields: [quoteItems.quoteId], references: [quotes.id] }),
 }))
