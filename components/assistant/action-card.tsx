@@ -150,7 +150,7 @@ export function ActionCard({
   const services = vehicle ? getVehicleInsights(vehicle).filter((i) => i.kind === "maintenance") : []
   const optionsOf = (field: Field): [string, string][] =>
     field.type === "service"
-      ? services.map((s) => [s.id, s.title])
+      ? services.map((s) => [s.id, t(s.title)])
       : Object.entries(field.options!).map(([value, label]) => [value, t(label)])
 
   const submit = (event: React.FormEvent) => {

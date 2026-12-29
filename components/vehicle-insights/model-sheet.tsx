@@ -104,13 +104,13 @@ export function InsightList({ items }: { items: VehicleInsight[] }) {
       {items.map((item) => (
         <li key={item.id} className="flex flex-col gap-1.5 py-4 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
+            <h3 className="text-sm font-bold text-foreground">{t(item.title)}</h3>
             <Badge variant={item.origin === "recall" ? "destructive" : "outline"}>{t(originLabels[item.origin])}</Badge>
           </div>
           {(item.appliesTo || item.everyKm || item.typicalKm) && (
             <p className="text-sm text-foreground">
               {[
-                item.appliesTo,
+                item.appliesTo && t(item.appliesTo),
                 item.everyKm && t("a cada {km}", { km: formatKm(item.everyKm) }),
                 item.typicalKm && t("relatos a partir de {km}", { km: formatKm(item.typicalKm) }),
               ]
@@ -118,7 +118,9 @@ export function InsightList({ items }: { items: VehicleInsight[] }) {
                 .join(" · ")}
             </p>
           )}
-          <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">{item.description}</p>
+          <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+            {[item.description, item.note].filter((text) => text !== undefined).map((text) => t(text)).join(" ")}
+          </p>
           <a
             href={item.sourceUrl}
             target="_blank"

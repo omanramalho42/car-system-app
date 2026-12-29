@@ -45,7 +45,7 @@ export function getReminders(vehicles: PersonalVehicle[], { t, formatNumber }: T
         // Dispensar vale só para este ciclo da revisão.
         id: `${key}-${reminder.insight.id}-${reminder.dueKm}-${reminder.status}`,
         href,
-        text: `${name}: ${reminder.insight.title}. ${reminderText(reminder)}`,
+        text: `${name}: ${t(reminder.insight.title)}. ${reminderText(reminder)}`,
       })
     }
 

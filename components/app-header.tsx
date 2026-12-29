@@ -75,7 +75,7 @@ export function AppHeader() {
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4 xl:max-2xl:hidden" />
                 {t(item.label)}
                 {item.href === "/alertas" && alertCount > 0 && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">

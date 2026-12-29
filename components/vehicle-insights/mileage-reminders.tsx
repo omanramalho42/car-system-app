@@ -50,7 +50,7 @@ export function MileageReminders({ vehicle, reminders }: { vehicle: PersonalVehi
                 <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", dotColor[reminder.status])} />
               )}
               <div className="min-w-0">
-                <p className="break-words text-sm font-medium text-foreground">{reminder.insight.title}</p>
+                <p className="break-words text-sm font-medium text-foreground">{t(reminder.insight.title)}</p>
                 <p className="text-sm text-muted-foreground">
                   {reminder.muted ? t("Aviso desligado") : reminderText(reminder)}
                 </p>
@@ -70,7 +70,7 @@ export function MileageReminders({ vehicle, reminders }: { vehicle: PersonalVehi
                 variant="ghost"
                 size="icon"
                 className="h-10 w-10 text-muted-foreground sm:h-9 sm:w-9"
-                aria-label={t("Ajustar aviso: {title}", { title: reminder.insight.title })}
+                aria-label={t("Ajustar aviso: {title}", { title: t(reminder.insight.title) })}
                 onClick={() => setEditing({ mode: "settings", reminder })}
               >
                 <Settings2 className="h-4 w-4" />
@@ -124,7 +124,7 @@ function DoneForm({ vehicle, reminder, onClose }: FormProps) {
       }}
     >
       <DialogHeader>
-        <DialogTitle className="text-foreground">{reminder.insight.title}</DialogTitle>
+        <DialogTitle className="text-foreground">{t(reminder.insight.title)}</DialogTitle>
         <DialogDescription className="text-muted-foreground">
           {t("Informe quando foi feito. O próximo aviso conta a partir daí.")}
         </DialogDescription>
@@ -184,7 +184,7 @@ function SettingsForm({ vehicle, reminder, onClose }: FormProps) {
         <DialogTitle className="text-foreground">{t("Ajustar aviso")}</DialogTitle>
         <DialogDescription className="text-muted-foreground">
           {t("{title}. A ficha sugere {km}; use o prazo do seu manual se for outro.", {
-            title: reminder.insight.title,
+            title: t(reminder.insight.title),
             km: formatKm(suggested),
           })}
         </DialogDescription>

@@ -97,7 +97,7 @@ export function PartList({
                 )}
               >
                 <Icon className="h-5 w-5 shrink-0" />
-                <span className="flex-1">{label}</span>
+                <span className="flex-1">{t(label)}</span>
                 {pending.length > 0 && (
                   <span
                     aria-label={t("Alertas pendentes: {count}", { count: pending.length })}
