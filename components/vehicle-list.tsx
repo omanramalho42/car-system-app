@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
+import { useSearchParams } from "next/navigation"
 import { VehicleCard, VehicleCardSkeleton } from "@/components/vehicle-card"
 import { VehicleFilters, SearchBar, type FiltersState } from "@/components/vehicle-filters"
 import {
@@ -10,6 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { VehiclePagination } from "@/components/vehicle-pagination"
+import { setListHref } from "@/lib/list-location"
 import { Car } from "lucide-react"
 
 interface VehicleModel {
@@ -19,20 +22,29 @@ interface VehicleModel {
   modelName: string
 }
 
+const PAGE_SIZE = 12
+const DEFAULT_YEAR = "2024"
+const DEFAULT_SORT = "name-asc"
+
 export function VehicleList() {
-  const [filters, setFilters] = useState<FiltersState>({
-    search: "",
-    year: "2024",
-    vehicleType: "",
-    selectedMakes: [],
+  const searchParams = useSearchParams()
+  const [filters, setFilters] = useState<FiltersState>(() => {
+    const year = searchParams.get("year") ?? DEFAULT_YEAR
+    return {
+      search: searchParams.get("search") ?? "",
+      year: year === "all" ? "" : year,
+      vehicleType: searchParams.get("type") ?? "",
+      selectedMakes: searchParams.getAll("make"),
+    }
   })
+  const [page, setPage] = useState(() => Math.max(1, parseInt(searchParams.get("page") ?? "") || 1))
+  const listTopRef = useRef<HTMLDivElement>(null)
   const [vehicles, setVehicles] = useState<VehicleModel[]>([])
   const [loading, setLoading] = useState(false)
-  const [sortBy, setSortBy] = useState<string>("name-asc")
+  const [sortBy, setSortBy] = useState<string>(searchParams.get("sort") ?? DEFAULT_SORT)
   const [hasSearched, setHasSearched] = useState(false)
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>()
 
-  const fetchVehicles = useCallback(async () => {
+  const fetchVehicles = useCallback(async (isCurrent: () => boolean) => {
     const makesToSearch =
       filters.selectedMakes.length > 0
         ? filters.selectedMakes
@@ -54,6 +66,7 @@ export function VehicleList() {
           return res.json()
         })
       )
+      if (!isCurrent()) return
       const combined: VehicleModel[] = allResults.flat()
 
       const unique = combined.filter(
@@ -75,21 +88,40 @@ export function VehicleList() {
         setVehicles(unique)
       }
     } catch {
-      setVehicles([])
+      if (isCurrent()) setVehicles([])
     } finally {
-      setLoading(false)
+      if (isCurrent()) setLoading(false)
     }
   }, [filters.search, filters.year, filters.vehicleType, filters.selectedMakes])
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(() => {
-      fetchVehicles()
-    }, 500)
+    let current = true
+    const timer = setTimeout(() => fetchVehicles(() => current), 500)
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current)
+      current = false
+      clearTimeout(timer)
     }
   }, [fetchVehicles])
+
+  // Keeps the list in the URL, so coming back from a vehicle returns to the same page.
+  useEffect(() => {
+    const params = new URLSearchParams()
+    if (filters.search) params.set("search", filters.search)
+    if (filters.year !== DEFAULT_YEAR) params.set("year", filters.year || "all")
+    if (filters.vehicleType) params.set("type", filters.vehicleType)
+    filters.selectedMakes.forEach((make) => params.append("make", make))
+    if (sortBy !== DEFAULT_SORT) params.set("sort", sortBy)
+    if (page > 1) params.set("page", String(page))
+    const query = params.toString()
+    const href = query ? `/explorar?${query}` : "/explorar"
+    window.history.replaceState(null, "", href)
+    setListHref(href)
+  }, [filters, sortBy, page])
+
+  const handleFiltersChange = (next: FiltersState) => {
+    setFilters(next)
+    setPage(1)
+  }
 
   const sortedVehicles = [...vehicles].sort((a, b) => {
     switch (sortBy) {
@@ -108,13 +140,23 @@ export function VehicleList() {
     }
   })
 
+  const pageCount = Math.max(1, Math.ceil(sortedVehicles.length / PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount)
+  const firstIndex = (currentPage - 1) * PAGE_SIZE
+  const pageVehicles = sortedVehicles.slice(firstIndex, firstIndex + PAGE_SIZE)
+
+  const handlePageChange = (next: number) => {
+    setPage(next)
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
       {/* Desktop sidebar */}
       <div className="hidden lg:block">
         <VehicleFilters
           filters={filters}
-          onFiltersChange={setFilters}
+          onFiltersChange={handleFiltersChange}
           resultCount={vehicles.length}
         />
       </div>
@@ -126,13 +168,13 @@ export function VehicleList() {
             <div className="flex-1">
               <SearchBar
                 value={filters.search}
-                onChange={(val) => setFilters({ ...filters, search: val })}
+                onChange={(val) => handleFiltersChange({ ...filters, search: val })}
               />
             </div>
             <div className="lg:hidden">
               <VehicleFilters
                 filters={filters}
-                onFiltersChange={setFilters}
+                onFiltersChange={handleFiltersChange}
                 resultCount={vehicles.length}
               />
             </div>
@@ -140,7 +182,13 @@ export function VehicleList() {
 
           <div className="flex items-center gap-3">
             <span className="hidden text-sm text-muted-foreground sm:inline">Ordenar:</span>
-            <Select value={sortBy} onValueChange={setSortBy}>
+            <Select
+              value={sortBy}
+              onValueChange={(value) => {
+                setSortBy(value)
+                setPage(1)
+              }}
+            >
               <SelectTrigger className="w-full bg-input text-foreground sm:w-44">
                 <SelectValue />
               </SelectTrigger>
@@ -153,36 +201,46 @@ export function VehicleList() {
           </div>
         </div>
 
-        <div>
+        <div ref={listTopRef} className="scroll-mt-20">
           <h1 className="text-xl font-bold text-foreground text-balance sm:text-2xl">
             Escolha seu veiculo
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {vehicles.length} veiculos disponiveis
             {filters.year && ` - Ano ${filters.year}`}
+            {!loading &&
+              pageCount > 1 &&
+              ` - Mostrando ${firstIndex + 1} a ${firstIndex + pageVehicles.length}`}
           </p>
         </div>
 
         {loading ? (
           <div className="grid gap-4 grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 9 }).map((_, i) => (
+            {Array.from({ length: PAGE_SIZE }).map((_, i) => (
               <VehicleCardSkeleton key={i} />
             ))}
           </div>
         ) : sortedVehicles.length > 0 ? (
-          <div className="grid gap-4 grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3">
-            {sortedVehicles.map((vehicle) => (
-              <VehicleCard
-                key={`${vehicle.makeId}-${vehicle.modelId}`}
-                makeId={vehicle.makeId}
-                makeName={vehicle.makeName}
-                modelId={vehicle.modelId}
-                modelName={vehicle.modelName}
-                year={filters.year ? parseInt(filters.year) : 2024}
-                vehicleType={filters.vehicleType || undefined}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid gap-4 grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3">
+              {pageVehicles.map((vehicle) => (
+                <VehicleCard
+                  key={`${vehicle.makeId}-${vehicle.modelId}`}
+                  makeId={vehicle.makeId}
+                  makeName={vehicle.makeName}
+                  modelId={vehicle.modelId}
+                  modelName={vehicle.modelName}
+                  year={filters.year ? parseInt(filters.year) : 2024}
+                  vehicleType={filters.vehicleType || undefined}
+                />
+              ))}
+            </div>
+            <VehiclePagination
+              page={currentPage}
+              pageCount={pageCount}
+              onPageChange={handlePageChange}
+            />
+          </>
         ) : hasSearched ? (
           <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-border bg-card py-20">
             <Car className="h-16 w-16 text-muted-foreground" />
