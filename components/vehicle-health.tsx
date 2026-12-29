@@ -11,12 +11,11 @@ import { formatDate, localToday } from "@/lib/dates"
 import { estimateHealth, healthItems } from "@/lib/health"
 import { cn } from "@/lib/utils"
 import { vehicleStore, type HealthItem, type PersonalVehicle } from "@/lib/vehicle-store"
+import { useI18n } from "@/lib/i18n"
 
 const itemIds = Object.keys(healthItems) as HealthItem[]
 
 export const healthItemOf = (part: string) => itemIds.find((id) => healthItems[id].part === part)
-
-const formatLoss = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })
 
 function HealthMeter({
   vehicle,
@@ -27,9 +26,11 @@ function HealthMeter({
   item: HealthItem
   onMeasure: () => void
 }) {
-  const { label } = healthItems[item]
+  const { t, formatNumber } = useI18n()
+  const label = t(healthItems[item].label)
   const health = estimateHealth(vehicle.healthReadings, item)
   const percent = health?.percent ?? 0
+  const loss = health && formatNumber(health.monthlyLoss, { maximumFractionDigits: 1 })
   const tone = percent <= 20 ? "bg-destructive" : percent <= 50 ? "bg-accent" : "bg-primary"
 
   return (
@@ -40,11 +41,11 @@ function HealthMeter({
       </div>
       <div
         role="meter"
-        aria-label={`Saúde: ${label}`}
+        aria-label={t("Saúde: {item}", { item: label })}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        aria-valuetext={health ? `${percent}%, valor estimado` : "Sem medição"}
+        aria-valuetext={health ? t("{percent}%, valor estimado", { percent }) : t("Sem medição")}
         className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
       >
         <div className={cn("h-full rounded-full", tone)} style={{ width: `${percent}%` }} />
@@ -52,27 +53,27 @@ function HealthMeter({
       <p className="mt-2 flex-1 text-xs leading-relaxed text-muted-foreground">
         {health ? (
           <>
-            {[`Medido: ${health.measured.percent}% em ${formatDate(health.measured.date)}`, health.measured.workshop]
+            {[t("Medido: {percent}% em {date}", { percent: health.measured.percent, date: formatDate(health.measured.date) }), health.measured.workshop]
               .filter(Boolean)
               .join(", ")}
             <br />
             {health.observed
-              ? `Cai ${formatLoss(health.monthlyLoss)}% ao mês, no ritmo deste carro`
-              : `Cai ${formatLoss(health.monthlyLoss)}% ao mês, pela vida útil típica`}
+              ? t("Cai {loss}% ao mês, no ritmo deste carro", { loss: loss! })
+              : t("Cai {loss}% ao mês, pela vida útil típica", { loss: loss! })}
           </>
         ) : (
-          "Ainda sem medição"
+          t("Ainda sem medição")
         )}
       </p>
       <Button
         variant="secondary"
         size="sm"
         className="mt-3 self-start"
-        aria-label={`Registrar medição: ${label}`}
+        aria-label={t("Registrar medição: {item}", { item: label })}
         onClick={onMeasure}
       >
         <Gauge className="h-4 w-4" />
-        {health ? "Atualizar" : "Informar"}
+        {health ? t("Atualizar") : t("Informar")}
       </Button>
     </div>
   )
@@ -80,6 +81,7 @@ function HealthMeter({
 
 /** Saúde dos itens de desgaste. Com `only`, mostra só o item daquela peça. */
 export function VehicleHealth({ vehicle, only }: { vehicle: PersonalVehicle; only?: HealthItem }) {
+  const { t } = useI18n()
   const [measuring, setMeasuring] = useState<HealthItem | null>(null)
   const dialog = measuring && <HealthDialog vehicle={vehicle} item={measuring} onClose={() => setMeasuring(null)} />
 
@@ -94,9 +96,9 @@ export function VehicleHealth({ vehicle, only }: { vehicle: PersonalVehicle; onl
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-      <h2 className="font-bold text-foreground">Saúde do veículo</h2>
+      <h2 className="font-bold text-foreground">{t("Saúde do veículo")}</h2>
       <p className="mt-0.5 text-sm text-muted-foreground">
-        O valor vem da última medição na oficina e cai por estimativa até a próxima.
+        {t("O valor vem da última medição na oficina e cai por estimativa até a próxima.")}
       </p>
       <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
         {itemIds.map((item) => (
@@ -109,6 +111,7 @@ export function VehicleHealth({ vehicle, only }: { vehicle: PersonalVehicle; onl
 }
 
 function HealthDialog({ vehicle, item, onClose }: { vehicle: PersonalVehicle; item: HealthItem; onClose: () => void }) {
+  const { t } = useI18n()
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -118,7 +121,7 @@ function HealthDialog({ vehicle, item, onClose }: { vehicle: PersonalVehicle; it
       date: String(form.get("date")),
       workshop: String(form.get("workshop") ?? "").trim() || undefined,
     })
-    toast.success("Medição registrada!")
+    toast.success(t("Medição registrada!"))
     onClose()
   }
 
@@ -126,14 +129,14 @@ function HealthDialog({ vehicle, item, onClose }: { vehicle: PersonalVehicle; it
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md bg-card">
         <DialogHeader>
-          <DialogTitle>Medição: {healthItems[item].label}</DialogTitle>
+          <DialogTitle>{t("Medição: {item}", { item: t(healthItems[item].label) })}</DialogTitle>
           <DialogDescription>
-            Informe o valor que a oficina mediu, de 0 a 100. Se o item foi trocado, comece de novo com 100.
+            {t("Informe o valor que a oficina mediu, de 0 a 100. Se o item foi trocado, comece de novo com 100.")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid grid-cols-2 gap-x-3 gap-y-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="health-percent">Saúde (%)</Label>
+            <Label htmlFor="health-percent">{t("Saúde (%)")}</Label>
             <Input
               id="health-percent"
               name="percent"
@@ -148,7 +151,7 @@ function HealthDialog({ vehicle, item, onClose }: { vehicle: PersonalVehicle; it
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="health-date">Data</Label>
+            <Label htmlFor="health-date">{t("Data")}</Label>
             <Input
               id="health-date"
               name="date"
@@ -160,11 +163,11 @@ function HealthDialog({ vehicle, item, onClose }: { vehicle: PersonalVehicle; it
             />
           </div>
           <div className="col-span-2 flex flex-col gap-1.5">
-            <Label htmlFor="health-workshop">Oficina</Label>
-            <Input id="health-workshop" name="workshop" placeholder="Opcional" className="bg-input" />
+            <Label htmlFor="health-workshop">{t("Oficina")}</Label>
+            <Input id="health-workshop" name="workshop" placeholder={t("Opcional")} className="bg-input" />
           </div>
           <Button type="submit" className="col-span-2">
-            Salvar medição
+            {t("Salvar medição")}
           </Button>
         </form>
       </DialogContent>

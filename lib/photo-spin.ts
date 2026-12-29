@@ -1,3 +1,5 @@
+import { msg } from "@/lib/i18n/translator"
+
 /** Fotos do giro 360, guardadas no IndexedDB porque não cabem no localStorage. */
 const DATABASE = "autogest_photo_spin"
 const STORE = "spins"
@@ -41,7 +43,7 @@ function toJpeg(source: CanvasImageSource, width: number, height: number) {
   canvas.height = Math.round(height * scale)
   canvas.getContext("2d")!.drawImage(source, 0, 0, canvas.width, canvas.height)
   return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Imagem inválida"))), "image/jpeg", 0.82)
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(msg("Imagem inválida")))), "image/jpeg", 0.82)
   )
 }
 
@@ -65,7 +67,7 @@ async function framesFromVideo(file: File, onProgress: (done: number, total: num
   const url = URL.createObjectURL(file)
   const once = (event: string) =>
     new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("O vídeo não respondeu")), 15000)
+      const timer = setTimeout(() => reject(new Error(msg("O vídeo não respondeu"))), 15000)
       const finish = (action: () => void) => () => {
         clearTimeout(timer)
         action()
@@ -73,7 +75,7 @@ async function framesFromVideo(file: File, onProgress: (done: number, total: num
       video.addEventListener(event, finish(resolve), { once: true })
       video.addEventListener(
         "error",
-        finish(() => reject(new Error("Formato de vídeo não aceito"))),
+        finish(() => reject(new Error(msg("Formato de vídeo não aceito")))),
         { once: true }
       )
     })
@@ -85,7 +87,7 @@ async function framesFromVideo(file: File, onProgress: (done: number, total: num
     video.src = url
     await ready
     if (!Number.isFinite(video.duration) || video.duration <= 0)
-      throw new Error("Não foi possível ler a duração do vídeo")
+      throw new Error(msg("Não foi possível ler a duração do vídeo"))
     const frames: Blob[] = []
     for (let i = 0; i < VIDEO_FRAMES; i++) {
       const seeked = once("seeked")

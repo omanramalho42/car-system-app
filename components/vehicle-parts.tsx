@@ -47,8 +47,7 @@ import { healthItemOf, VehicleHealth } from "@/components/vehicle-health"
 import { formatDate } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 import { isAlertOverdue, vehicleStore, type Note, type PersonalVehicle } from "@/lib/vehicle-store"
-
-const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+import { useI18n } from "@/lib/i18n"
 
 const levelDot = { attention: "bg-accent", critical: "bg-destructive" }
 
@@ -75,10 +74,11 @@ export function PartList({
   onSystemChange: (system: SystemId | null) => void
   onSelect: (part: string) => void
 }) {
+  const { t } = useI18n()
   const alerts = vehicle?.alerts ?? []
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
-      <h2 className="px-4 pb-2 pt-4 font-bold text-foreground">Peças por sistema</h2>
+      <h2 className="px-4 pb-2 pt-4 font-bold text-foreground">{t("Peças por sistema")}</h2>
       <ul>
         {systems.map(({ id, label, icon: Icon }) => {
           const open = system === id
@@ -100,7 +100,7 @@ export function PartList({
                 <span className="flex-1">{label}</span>
                 {pending.length > 0 && (
                   <span
-                    aria-label={`Alertas pendentes: ${pending.length}`}
+                    aria-label={t("Alertas pendentes: {count}", { count: pending.length })}
                     className={cn(
                       "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs",
                       critical ? "bg-destructive text-destructive-foreground" : "bg-accent text-accent-foreground"
@@ -128,7 +128,7 @@ export function PartList({
                           onClick={() => onSelect(part)}
                           className="flex min-h-11 w-full items-center gap-2 pe-4 ps-12 text-start text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                         >
-                          <span className="min-w-0 flex-1">{partInfo[part].label}</span>
+                          <span className="min-w-0 flex-1">{t(partInfo[part].label)}</span>
                           {records > 0 && (
                             <span aria-label={`Registros: ${records}`} className="text-xs tabular-nums">
                               {records}
@@ -137,7 +137,7 @@ export function PartList({
                           {level && (
                             <span
                               role="img"
-                              aria-label="Alerta pendente"
+                              aria-label={t("Alerta pendente")}
                               className={cn("h-2.5 w-2.5 rounded-full", levelDot[level])}
                             />
                           )}
@@ -158,6 +158,7 @@ export function PartList({
 /* ========== Peças com ocorrência ========== */
 
 export function PartIssues({ vehicle, onSelect }: { vehicle: PersonalVehicle; onSelect: (piece: PieceRef) => void }) {
+  const { t, formatCurrency } = useI18n()
   const issues = vehicle.alerts
     .filter((a) => !a.completed && a.part && partInfo[a.part])
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
@@ -165,7 +166,7 @@ export function PartIssues({ vehicle, onSelect }: { vehicle: PersonalVehicle; on
 
   return (
     <section>
-      <h2 className="mb-3 font-bold text-foreground">Peças com ocorrência</h2>
+      <h2 className="mb-3 font-bold text-foreground">{t("Peças com ocorrência")}</h2>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {issues.map((alert) => {
           const part = alert.part!
@@ -189,13 +190,13 @@ export function PartIssues({ vehicle, onSelect }: { vehicle: PersonalVehicle; on
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start gap-2 text-sm font-semibold text-foreground">
-                    <span className="flex-1">{pieceLabel(part, position)}</span>
+                    <span className="flex-1">{t(pieceLabel(part, position))}</span>
                     <span className={cn("mt-1 h-2.5 w-2.5 shrink-0 rounded-full", levelDot[alertLevel(alert)])} />
                   </span>
                   <span className="mt-0.5 block break-words text-sm text-muted-foreground">{alert.title}</span>
                   {spent > 0 && (
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Já gasto nesta peça: {formatCurrency(spent)}
+                      {t("Já gasto nesta peça: {value}", { value: formatCurrency(spent) })}
                     </span>
                   )}
                 </span>
@@ -221,6 +222,7 @@ interface PartDetailProps {
 
 /** Monte com `key` da peça, para os formulários começarem limpos. */
 export function PartDetail({ vehicle, bodyType, piece, onBack, onSearchManual }: PartDetailProps) {
+  const { t } = useI18n()
   const info = partInfo[piece.part]
   const system = systems.find((s) => s.id === info.system)!
   const Icon = system.icon
@@ -229,7 +231,7 @@ export function PartDetail({ vehicle, bodyType, piece, onBack, onSearchManual }:
       <div>
         <Button variant="ghost" size="sm" className="-ms-2 mb-2 text-muted-foreground" onClick={onBack}>
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
-          Todas as peças
+          {t("Todas as peças")}
         </Button>
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -237,15 +239,15 @@ export function PartDetail({ vehicle, bodyType, piece, onBack, onSearchManual }:
           </span>
           <div className="min-w-0">
             <h2 className="text-lg font-bold leading-tight text-foreground">
-              {pieceLabel(piece.part, piece.position)}
+              {t(pieceLabel(piece.part, piece.position))}
             </h2>
-            <p className="text-sm text-muted-foreground">{system.label}</p>
+            <p className="text-sm text-muted-foreground">{t(system.label)}</p>
           </div>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{info.description}</p>
         <Button variant="link" className="mt-2 h-auto p-0!" onClick={onSearchManual}>
           <BookOpen className="h-4 w-4" />
-          Ver no manual
+          {t("Ver no manual")}
         </Button>
       </div>
       {vehicle && <PartRecords vehicle={vehicle} bodyType={bodyType} piece={piece} />}
@@ -254,6 +256,7 @@ export function PartDetail({ vehicle, bodyType, piece, onBack, onSearchManual }:
 }
 
 function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; bodyType: BodyType; piece: PieceRef }) {
+  const { t, formatCurrency, formatNumber } = useI18n()
   const { part, position } = piece
   const info = partInfo[part]
   const { makeId, modelId, year } = vehicle
@@ -277,39 +280,39 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
       <div className="grid grid-cols-2 gap-2">
         <Button className="col-span-2" onClick={() => setDialog("maintenance")}>
           <Wrench className="h-4 w-4" />
-          Registrar manutenção
+          {t("Registrar manutenção")}
         </Button>
         <Button variant="secondary" onClick={() => setDialog("alert")}>
           <Bell className="h-4 w-4" />
-          Criar alerta
+          {t("Criar alerta")}
         </Button>
         {/* Attach File Dialog */}
         <Dialog open={attachOpen} onOpenChange={setAttachOpen}>
           <DialogTrigger asChild>
             <Button variant="secondary">
               <Paperclip className="h-4 w-4" />
-              <span>Anexar</span>
+              <span>{t("Anexar")}</span>
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md bg-card">
             <DialogHeader>
-              <DialogTitle className="text-foreground">Anexar arquivo: {info.label}</DialogTitle>
+              <DialogTitle className="text-foreground">{t("Anexar arquivo: {part}", { part: t(info.label) })}</DialogTitle>
               <DialogDescription className="text-muted-foreground">
-                Adicione uma referência de arquivo para esta peça (manual, catálogo, ficha técnica).
+                {t("Adicione uma referência de arquivo para esta peça (manual, catálogo, ficha técnica).")}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label className="text-foreground">Nome do arquivo</Label>
+                <Label className="text-foreground">{t("Nome do arquivo")}</Label>
                 <Input
-                  placeholder="Ex: Manual da peça"
+                  placeholder={t("Ex: Manual da peça")}
                   value={attachName}
                   onChange={(e) => setAttachName(e.target.value)}
                   className="bg-input text-foreground"
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label className="text-foreground">URL do arquivo</Label>
+                <Label className="text-foreground">{t("URL do arquivo")}</Label>
                 <Input
                   placeholder="https://exemplo.com/documento.pdf"
                   value={attachUrl}
@@ -326,13 +329,13 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
                     content: attachUrl.trim(),
                     part: part,
                   })
-                  toast.success("Arquivo anexado!")
+                  toast.success(t("Arquivo anexado!"))
                   setAttachName("")
                   setAttachUrl("")
                   setAttachOpen(false)
                 }}
               >
-                Anexar Arquivo
+                {t("Anexar Arquivo")}
               </Button>
             </div>
           </DialogContent>
@@ -342,19 +345,19 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
           <DialogTrigger asChild>
             <Button variant="secondary">
               <ImagePlus className="h-4 w-4" />
-              <span>Foto</span>
+              <span>{t("Foto")}</span>
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md bg-card">
             <DialogHeader>
-              <DialogTitle className="text-foreground">Foto: {info.label}</DialogTitle>
+              <DialogTitle className="text-foreground">{t("Foto: {part}", { part: t(info.label) })}</DialogTitle>
               <DialogDescription className="text-muted-foreground">
-                Adicione uma foto desta parte do veículo para registro visual.
+                {t("Adicione uma foto desta parte do veículo para registro visual.")}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label className="text-foreground">URL da Imagem</Label>
+                <Label className="text-foreground">{t("URL da Imagem")}</Label>
                 <Input
                   placeholder="https://exemplo.com/foto.jpg"
                   value={photoUrl}
@@ -364,7 +367,7 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
               </div>
               {photoUrl && (
                 <div className="overflow-hidden rounded-lg">
-                  <img src={photoUrl} alt="Preview" className="h-36 w-full object-cover" crossOrigin="anonymous" />
+                  <img src={photoUrl} alt={t("Prévia")} className="h-36 w-full object-cover" crossOrigin="anonymous" />
                 </div>
               )}
               <Button
@@ -372,12 +375,12 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
                 onClick={() => {
                   if (!photoUrl.trim()) return
                   vehicleStore.addPartPhoto(vehicle.makeId, vehicle.modelId, vehicle.year, part, photoUrl.trim())
-                  toast.success("Foto adicionada!")
+                  toast.success(t("Foto adicionada!"))
                   setPhotoUrl("")
                   setAddPhotoOpen(false)
                 }}
               >
-                Adicionar Foto
+                {t("Adicionar Foto")}
               </Button>
             </div>
           </DialogContent>
@@ -387,30 +390,30 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
           <DialogTrigger asChild>
             <Button variant="secondary">
               <StickyNote className="h-4 w-4" />
-              <span>Nota</span>
+              <span>{t("Nota")}</span>
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md bg-card">
             <DialogHeader>
-              <DialogTitle className="text-foreground">Anotação: {info.label}</DialogTitle>
+              <DialogTitle className="text-foreground">{t("Anotação: {part}", { part: t(info.label) })}</DialogTitle>
               <DialogDescription className="text-muted-foreground">
-                Registre observações sobre o estado ou manutenção desta peça.
+                {t("Registre observações sobre o estado ou manutenção desta peça.")}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label className="text-foreground">Título</Label>
+                <Label className="text-foreground">{t("Título")}</Label>
                 <Input
-                  placeholder="Ex: Verificar na próxima revisão"
+                  placeholder={t("Ex: Verificar na próxima revisão")}
                   value={noteTitle}
                   onChange={(e) => setNoteTitle(e.target.value)}
                   className="bg-input text-foreground"
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label className="text-foreground">Descrição</Label>
+                <Label className="text-foreground">{t("Descrição")}</Label>
                 <Textarea
-                  placeholder="Detalhes sobre a observação..."
+                  placeholder={t("Detalhes sobre a observação...")}
                   value={noteContent}
                   onChange={(e) => setNoteContent(e.target.value)}
                   className="min-h-[80px] bg-input text-foreground"
@@ -425,13 +428,13 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
                     content: noteContent.trim(),
                     part: part,
                   })
-                  toast.success("Anotação adicionada!")
+                  toast.success(t("Anotação adicionada!"))
                   setNoteTitle("")
                   setNoteContent("")
                   setAddNoteOpen(false)
                 }}
               >
-                Adicionar Anotação
+                {t("Adicionar Anotação")}
               </Button>
             </div>
           </DialogContent>
@@ -442,7 +445,7 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
 
       {alerts.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-foreground">Alertas pendentes</h3>
+          <h3 className="mb-2 text-sm font-semibold text-foreground">{t("Alertas pendentes")}</h3>
           <ul className="flex flex-col gap-2">
             {alerts.map((alert) => (
               <li key={alert.id} className="rounded-xl bg-secondary p-3">
@@ -452,8 +455,8 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
                     <p className="break-words font-medium text-foreground">{alert.title}</p>
                     <p className="text-muted-foreground">
                       {isAlertOverdue(alert)
-                        ? `Atrasado desde ${formatDate(alert.dueDate)}`
-                        : `Vence em ${formatDate(alert.dueDate)}`}
+                        ? t("Atrasado desde {date}", { date: formatDate(alert.dueDate) })
+                        : t("Vence em {date}", { date: formatDate(alert.dueDate) })}
                     </p>
                   </div>
                 </div>
@@ -463,21 +466,21 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
                     size="sm"
                     onClick={() => {
                       vehicleStore.removeAlert(makeId, modelId, year, alert.id)
-                      toast.success("Alerta removido")
+                      toast.success(t("Alerta removido"))
                     }}
                   >
-                    Remover
+                    {t("Remover")}
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => {
                       vehicleStore.toggleAlert(makeId, modelId, year, alert.id)
-                      toast.success("Alerta concluído!")
+                      toast.success(t("Alerta concluído!"))
                     }}
                   >
                     <Check className="h-4 w-4" />
-                    Concluir
+                    {t("Concluir")}
                   </Button>
                 </div>
               </li>
@@ -487,9 +490,9 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
       )}
 
       <div>
-        <h3 className="mb-2 text-sm font-semibold text-foreground">Histórico de manutenção</h3>
+        <h3 className="mb-2 text-sm font-semibold text-foreground">{t("Histórico de manutenção")}</h3>
         {history.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum serviço registrado nesta peça.</p>
+          <p className="text-sm text-muted-foreground">{t("Nenhum serviço registrado nesta peça.")}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {history.map((record) => (
@@ -499,8 +502,8 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
                   <p className="text-muted-foreground">
                     {[
                       formatDate(record.date),
-                      record.partPosition && pieceLabel(part, record.partPosition as Position),
-                      record.mileage && `${record.mileage.toLocaleString("pt-BR")} km`,
+                      record.partPosition && t(pieceLabel(part, record.partPosition as Position)),
+                      record.mileage && `${formatNumber(record.mileage)} km`,
                       record.workshop,
                     ]
                       .filter(Boolean)
@@ -515,10 +518,10 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
                   variant="ghost"
                   size="icon-sm"
                   className="-mt-1 text-muted-foreground hover:text-destructive"
-                  aria-label={`Remover manutenção: ${record.title}`}
+                  aria-label={t("Remover manutenção: {title}", { title: record.title })}
                   onClick={() => {
                     vehicleStore.removeMaintenance(makeId, modelId, year, record.id)
-                    toast.success("Manutenção removida")
+                    toast.success(t("Manutenção removida"))
                   }}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -532,21 +535,21 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
       {/* Photos Grid */}
       {photos.length > 0 && (
         <div>
-          <h4 className="mb-2 text-sm font-semibold text-foreground">Fotos desta peça</h4>
+          <h4 className="mb-2 text-sm font-semibold text-foreground">{t("Fotos desta peça")}</h4>
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {photos.map((photo, i) => (
               <div key={i} className="group relative aspect-square overflow-hidden rounded-lg">
                 <img
                   src={photo}
-                  alt={`${info.label} ${i + 1}`}
+                  alt={`${t(info.label)} ${i + 1}`}
                   className="h-full w-full object-cover"
                   crossOrigin="anonymous"
                 />
                 <button
-                  aria-label={`Remover foto ${i + 1}`}
+                  aria-label={t("Remover foto {number}", { number: i + 1 })}
                   onClick={() => {
                     vehicleStore.removePartPhoto(vehicle.makeId, vehicle.modelId, vehicle.year, part, photo)
-                    toast.success("Foto removida")
+                    toast.success(t("Foto removida"))
                   }}
                   className="absolute end-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-destructive text-destructive-foreground transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
                 >
@@ -561,7 +564,7 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
       {/* Notes */}
       {notes.length > 0 && (
         <div>
-          <h4 className="mb-2 text-sm font-semibold text-foreground">Anotações</h4>
+          <h4 className="mb-2 text-sm font-semibold text-foreground">{t("Anotações")}</h4>
           <div className="flex flex-col gap-2">
             {notes.map((note) => (
               <EditableNoteItem key={note.id} note={note} vehicle={vehicle} />
@@ -581,6 +584,7 @@ function PartRecords({ vehicle, bodyType, piece }: { vehicle: PersonalVehicle; b
 /* ========== Anotações ========== */
 
 function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehicle }) {
+  const { t } = useI18n()
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(note.title)
   const [content, setContent] = useState(note.content)
@@ -592,7 +596,7 @@ function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehi
       title: title.trim(),
       content: content.trim(),
     })
-    toast.success("Anotação atualizada")
+    toast.success(t("Anotação atualizada"))
     setEditing(false)
   }
 
@@ -621,10 +625,10 @@ function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehi
                 setContent(note.content)
               }}
             >
-              Cancelar
+              {t("Cancelar")}
             </Button>
             <Button size="sm" className="h-7 gap-1 text-xs" onClick={handleSave}>
-              <Check className="h-3 w-3" /> Salvar
+              <Check className="h-3 w-3" /> {t("Salvar")}
             </Button>
           </div>
         </div>
@@ -658,7 +662,7 @@ function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehi
       </div>
       <div className="flex items-center transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
         <button
-          aria-label="Editar"
+          aria-label={t("Editar")}
           onClick={() => setEditing(true)}
           className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-primary"
         >
@@ -667,9 +671,9 @@ function EditableNoteItem({ note, vehicle }: { note: Note; vehicle: PersonalVehi
         <button
           onClick={() => {
             vehicleStore.removeNote(vehicle.makeId, vehicle.modelId, vehicle.year, note.id)
-            toast.success("Removido")
+            toast.success(t("Removido"))
           }}
-          aria-label="Remover"
+          aria-label={t("Remover")}
           className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-destructive"
         >
           <Trash2 className="h-4 w-4" />

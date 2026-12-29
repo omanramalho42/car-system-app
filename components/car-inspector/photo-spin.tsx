@@ -5,9 +5,11 @@ import { ImagePlus, Loader2, Trash2, Video } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { createSpin, deleteSpin, loadSpin, MIN_FRAMES, saveSpin, type VehicleKey } from "@/lib/photo-spin"
+import { useI18n } from "@/lib/i18n"
 
 /** Gira o carro real a partir de fotos tiradas em volta dele ou de um vídeo. */
 export function PhotoSpin({ vehicle, name }: { vehicle: VehicleKey; name: string }) {
+  const { t } = useI18n()
   const { makeId, modelId, year } = vehicle
   const [frames, setFrames] = useState<string[] | null>(null)
   const [index, setIndex] = useState(0)
@@ -36,21 +38,21 @@ export function PhotoSpin({ vehicle, name }: { vehicle: VehicleKey; name: string
   const handleFiles = async (list: FileList | null) => {
     const files = Array.from(list ?? [])
     if (files.length === 0) return
-    setProgress("Preparando…")
+    setProgress(t("Preparando…"))
     try {
-      const blobs = await createSpin(files, (done, total) => setProgress(`Preparando ${done} de ${total}`))
+      const blobs = await createSpin(files, (done, total) => setProgress(t("Preparando {done} de {total}", { done, total })))
       if (blobs.length < MIN_FRAMES) {
-        toast.error(`Escolha pelo menos ${MIN_FRAMES} fotos em volta do carro, ou um vídeo.`)
+        toast.error(t("Escolha pelo menos {min} fotos em volta do carro, ou um vídeo.", { min: MIN_FRAMES }))
         return
       }
       await saveSpin({ makeId, modelId, year }, blobs)
       show(blobs)
-      toast.success("Giro 360 criado!")
+      toast.success(t("Giro 360 criado!"))
     } catch (error) {
       toast.error(
         error instanceof Error && error.message
-          ? `Não deu certo: ${error.message}.`
-          : "Não foi possível criar o giro 360."
+          ? t("Não deu certo: {reason}.", { reason: t(error.message) })
+          : t("Não foi possível criar o giro 360.")
       )
     } finally {
       setProgress(null)
@@ -66,7 +68,7 @@ export function PhotoSpin({ vehicle, name }: { vehicle: VehicleKey; name: string
       multiple
       className="sr-only"
       tabIndex={-1}
-      aria-label="Fotos ou vídeo do carro"
+      aria-label={t("Fotos ou vídeo do carro")}
       onChange={(e) => handleFiles(e.target.files)}
     />
   )
@@ -75,7 +77,7 @@ export function PhotoSpin({ vehicle, name }: { vehicle: VehicleKey; name: string
     return (
       <div className="flex h-full items-center justify-center gap-3 text-sm text-muted-foreground" role="status">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        {progress ?? "Carregando fotos"}
+        {progress ?? t("Carregando fotos")}
       </div>
     )
   }
@@ -85,15 +87,14 @@ export function PhotoSpin({ vehicle, name }: { vehicle: VehicleKey; name: string
       <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
         <Video className="h-9 w-9 text-muted-foreground" />
         <div className="max-w-md">
-          <p className="text-base font-semibold text-foreground">Veja o seu carro em 360 graus</p>
+          <p className="text-base font-semibold text-foreground">{t("Veja o seu carro em 360 graus")}</p>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Grave um vídeo dando uma volta completa no carro, sempre à mesma distância. Ou escolha de 8 a 36 fotos
-            tiradas em sequência.
+            {t("Grave um vídeo dando uma volta completa no carro, sempre à mesma distância. Ou escolha de 8 a 36 fotos tiradas em sequência.")}
           </p>
         </div>
         <Button onClick={() => input.current?.click()}>
           <ImagePlus className="h-4 w-4" />
-          Escolher vídeo ou fotos
+          {t("Escolher vídeo ou fotos")}
         </Button>
         {picker}
       </div>
@@ -125,7 +126,7 @@ export function PhotoSpin({ vehicle, name }: { vehicle: VehicleKey; name: string
           <img
             key={url}
             src={url}
-            alt={i === index ? `${name}, foto ${i + 1} de ${count}` : ""}
+            alt={i === index ? t("{name}, foto {number} de {total}", { name, number: i + 1, total: count }) : ""}
             draggable={false}
             className="absolute inset-0 h-full w-full object-contain"
             style={{ visibility: i === index ? "visible" : "hidden" }}
@@ -139,21 +140,21 @@ export function PhotoSpin({ vehicle, name }: { vehicle: VehicleKey; name: string
           max={count - 1}
           value={index}
           onChange={(e) => setIndex(Number(e.target.value))}
-          aria-label="Girar as fotos"
+          aria-label={t("Girar as fotos")}
           className="h-6 min-w-0 flex-1 accent-primary"
         />
         <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>
           <ImagePlus className="h-4 w-4" />
-          Trocar
+          {t("Trocar")}
         </Button>
         <Button
           variant="secondary"
           size="icon-sm"
-          aria-label="Apagar giro 360"
+          aria-label={t("Apagar giro 360")}
           onClick={async () => {
             await deleteSpin({ makeId, modelId, year })
             setFrames([])
-            toast.success("Giro 360 apagado")
+            toast.success(t("Giro 360 apagado"))
           }}
         >
           <Trash2 className="h-4 w-4" />

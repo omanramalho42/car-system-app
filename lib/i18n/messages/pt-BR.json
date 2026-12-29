@@ -19,6 +19,10 @@
     "one": "{count} nota",
     "other": "{count} notas"
   },
+  "{count} pendentes": {
+    "one": "{count} pendente",
+    "other": "{count} pendentes"
+  },
   "{count} páginas": {
     "one": "{count} página",
     "other": "{count} páginas"

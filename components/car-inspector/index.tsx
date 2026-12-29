@@ -11,16 +11,31 @@ import { bodyTypes, DEFAULT_PAINT, guessBodyType, paintColors, type BodyType } f
 import type { CameraRequest, PieceRef } from "./car-scene"
 import { isInternal, partInfo, systems, type SystemId } from "./parts"
 import { PhotoSpin } from "./photo-spin"
+import { msg, useI18n } from "@/lib/i18n"
 
 const CarScene = dynamic(() => import("./car-scene"), {
   ssr: false,
-  loading: () => (
+  loading: () => <SceneLoading />,
+})
+
+function SceneLoading() {
+  const { t } = useI18n()
+  return (
     <div className="flex h-full items-center justify-center">
       <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      <span className="sr-only">Carregando modelo 3D</span>
+      <span className="sr-only">{t("Carregando modelo 3D")}</span>
     </div>
-  ),
-})
+  )
+}
+
+function SceneFailed() {
+  const { t } = useI18n()
+  return (
+    <p className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+      {t("Este navegador não conseguiu abrir o modelo 3D. Escolha a peça pela lista para inspecionar.")}
+    </p>
+  )
+}
 
 /** Sem WebGL o modelo não abre, mas a lista de peças e os registros continuam funcionando. */
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -30,11 +45,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
   render() {
     if (!this.state.failed) return this.props.children
-    return (
-      <p className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-        Este navegador não conseguiu abrir o modelo 3D. Escolha a peça pela lista para inspecionar.
-      </p>
-    )
+    return <SceneFailed />
   }
 }
 
@@ -68,9 +79,9 @@ interface Props {
 }
 
 const legend = [
-  { label: "Selecionada", className: "bg-[#1e9be6]" },
-  { label: "Atenção", className: "bg-[#f0a51e]" },
-  { label: "Crítico ou atrasado", className: "bg-[#e0342b]" },
+  { label: msg("Selecionada"), className: "bg-[#1e9be6]" },
+  { label: msg("Atenção"), className: "bg-[#f0a51e]" },
+  { label: msg("Crítico ou atrasado"), className: "bg-[#e0342b]" },
 ]
 
 export function CarInspector({
@@ -83,6 +94,7 @@ export function CarInspector({
   onSystemChange,
   className,
 }: Props) {
+  const { t } = useI18n()
   const [mode, setMode] = useState<Mode>(() =>
     (selected && isInternal(selected.part)) || (system && system !== "body") ? "xray" : "outside"
   )
@@ -129,20 +141,20 @@ export function CarInspector({
   }
 
   const modes: { id: Mode; label: string }[] = [
-    { id: "outside", label: "Exterior" },
-    { id: "xray", label: "Raio-X" },
-    ...(vehicle ? [{ id: "photos" as const, label: "Fotos 360" }] : []),
+    { id: "outside", label: t("Exterior") },
+    { id: "xray", label: t("Raio-X") },
+    ...(vehicle ? [{ id: "photos" as const, label: t("Fotos 360") }] : []),
   ]
 
   return (
     <section
-      aria-label="Modelo do veículo"
+      aria-label={t("Modelo do veículo")}
       className={cn("relative flex flex-col overflow-hidden rounded-2xl border border-border bg-[#0b0c0f]", className)}
     >
       <div className="absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
         <div
           role="group"
-          aria-label="Modo de visualização"
+          aria-label={t("Modo de visualização")}
           className="flex rounded-full bg-black/60 p-1 ring-1 ring-white/10 backdrop-blur"
         >
           {modes.map((item) => (
@@ -199,7 +211,7 @@ export function CarInspector({
           <Button
             variant="secondary"
             size="icon-sm"
-            aria-label={spinning ? "Parar o giro" : "Girar sozinho"}
+            aria-label={spinning ? t("Parar o giro") : t("Girar sozinho")}
             onClick={() => setSpinning(!spinning)}
           >
             {spinning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -209,8 +221,8 @@ export function CarInspector({
             min={0}
             max={359}
             value={angle}
-            aria-label="Girar o carro"
-            aria-valuetext={`${angle} graus`}
+            aria-label={t("Girar o carro")}
+            aria-valuetext={t("{angle} graus", { angle })}
             onChange={(e) => {
               const next = Number(e.target.value)
               setSpinning(false)
@@ -222,7 +234,7 @@ export function CarInspector({
           <Button
             variant="secondary"
             size="icon-sm"
-            aria-label="Afastar"
+            aria-label={t("Afastar")}
             onClick={() => moveCamera({ type: "zoom", factor: 1.25 })}
           >
             <Minus className="h-4 w-4" />
@@ -230,7 +242,7 @@ export function CarInspector({
           <Button
             variant="secondary"
             size="icon-sm"
-            aria-label="Aproximar"
+            aria-label={t("Aproximar")}
             onClick={() => moveCamera({ type: "zoom", factor: 0.8 })}
           >
             <Plus className="h-4 w-4" />
@@ -238,7 +250,7 @@ export function CarInspector({
           <Button
             variant="secondary"
             size="icon-sm"
-            aria-label="Voltar à visão inicial"
+            aria-label={t("Voltar à visão inicial")}
             onClick={() => moveCamera({ type: "reset" })}
           >
             <RotateCcw className="h-4 w-4" />
@@ -249,11 +261,11 @@ export function CarInspector({
       {mode === "xray" && onSystemChange && (
         <div
           role="group"
-          aria-label="Sistema em destaque"
+          aria-label={t("Sistema em destaque")}
           ref={systemBar}
           className="relative flex gap-1.5 overflow-x-auto border-t border-white/10 p-3 [scrollbar-width:none]"
         >
-          {[{ id: null, label: "Todos", icon: null }, ...systems.filter((s) => s.id !== "body")].map(
+          {[{ id: null, label: msg("Todos"), icon: null }, ...systems.filter((s) => s.id !== "body")].map(
             ({ id, label, icon: Icon }) => (
               <button
                 key={label}
@@ -266,7 +278,7 @@ export function CarInspector({
                 )}
               >
                 {Icon && <Icon className="h-4 w-4" />}
-                {label}
+                {t(label)}
               </button>
             )
           )}
@@ -278,7 +290,7 @@ export function CarInspector({
           {legend.map((item) => (
             <li key={item.label} className="flex items-center gap-1.5">
               <span className={cn("h-2.5 w-2.5 rounded-full", item.className)} />
-              {item.label}
+              {t(item.label)}
             </li>
           ))}
         </ul>
@@ -288,6 +300,7 @@ export function CarInspector({
 }
 
 function AppearancePicker({ appearance }: { appearance: Props["appearance"] }) {
+  const { t } = useI18n()
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -296,13 +309,13 @@ function AppearancePicker({ appearance }: { appearance: Props["appearance"] }) {
           className="flex h-11 items-center gap-2 rounded-full bg-black/60 px-3.5 text-sm font-medium text-white ring-1 ring-white/10 backdrop-blur transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span className="h-4 w-4 rounded-full ring-1 ring-white/40" style={{ background: appearance.paint }} />
-          <span className="hidden sm:inline">{bodyTypes[appearance.bodyType].label}</span>
+          <span className="hidden sm:inline">{t(bodyTypes[appearance.bodyType].label)}</span>
           <Palette className="h-4 w-4 text-white/60 sm:hidden" />
-          <span className="sr-only">Mudar carroceria e cor</span>
+          <span className="sr-only">{t("Mudar carroceria e cor")}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
-        <p className="mb-2 text-sm font-semibold">Carroceria</p>
+        <p className="mb-2 text-sm font-semibold">{t("Carroceria")}</p>
         <div className="grid grid-cols-2 gap-2">
           {(Object.keys(bodyTypes) as BodyType[]).map((type) => (
             <Button
@@ -312,11 +325,11 @@ function AppearancePicker({ appearance }: { appearance: Props["appearance"] }) {
               aria-pressed={appearance.bodyType === type}
               onClick={() => appearance.update({ bodyType: type })}
             >
-              {bodyTypes[type].label}
+              {t(bodyTypes[type].label)}
             </Button>
           ))}
         </div>
-        <p className="mb-2 mt-4 text-sm font-semibold">Cor</p>
+        <p className="mb-2 mt-4 text-sm font-semibold">{t("Cor")}</p>
         <div className="flex flex-wrap gap-2">
           {paintColors.map((color) => {
             const active = appearance.paint === color.value
@@ -324,7 +337,7 @@ function AppearancePicker({ appearance }: { appearance: Props["appearance"] }) {
               <button
                 key={color.value}
                 type="button"
-                aria-label={color.label}
+                aria-label={t(color.label)}
                 aria-pressed={active}
                 onClick={() => appearance.update({ paint: color.value })}
                 className={cn(

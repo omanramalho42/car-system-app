@@ -113,7 +113,7 @@ export default function AlertasPage() {
                       <p className="mt-0.5 text-xs text-primary">
                         <Car className="me-1 inline h-3 w-3" />
                         {alert.vehicleName}
-                        {alert.part && ` · ${pieceLabel(alert.part, alert.partPosition as Position | undefined)}`}
+                        {alert.part && ` · ${t(pieceLabel(alert.part, alert.partPosition as Position | undefined))}`}
                       </p>
                       {alert.description && (
                         <p className="mt-2 text-sm text-muted-foreground">

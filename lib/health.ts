@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n/translator"
 import { parseLocalDate } from "./dates"
 import type { HealthItem, HealthReading } from "./vehicle-store"
 
@@ -6,10 +7,10 @@ import type { HealthItem, HealthReading } from "./vehicle-store"
  * a partir da segunda medição, o ritmo passa a ser o do próprio carro.
  */
 export const healthItems: Record<HealthItem, { label: string; part: string; lifeMonths: number }> = {
-  battery: { label: "Bateria", part: "battery", lifeMonths: 48 },
-  tires: { label: "Pneus", part: "tires", lifeMonths: 48 },
-  brakes: { label: "Pastilhas de freio", part: "brakes", lifeMonths: 36 },
-  oil: { label: "Óleo do motor", part: "engine", lifeMonths: 12 },
+  battery: { label: msg("Bateria"), part: "battery", lifeMonths: 48 },
+  tires: { label: msg("Pneus"), part: "tires", lifeMonths: 48 },
+  brakes: { label: msg("Pastilhas de freio"), part: "brakes", lifeMonths: 36 },
+  oil: { label: msg("Óleo do motor"), part: "engine", lifeMonths: 12 },
 }
 
 const MONTH = (365.25 / 12) * 24 * 60 * 60 * 1000

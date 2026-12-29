@@ -33,7 +33,7 @@ export default function ManutencaoPage() {
       ...v.modifications,
       ...v.maintenance.map((m) => ({
         ...m,
-        title: `${pieceLabel(m.part, m.partPosition as Position | undefined)}: ${m.title}`,
+        title: `${t(pieceLabel(m.part, m.partPosition as Position | undefined))}: ${m.title}`,
         description: [m.workshop, m.notes].filter(Boolean).join(". "),
         category: "maintenance",
       })),

@@ -1,3 +1,5 @@
+import { msg } from "@/lib/i18n/translator"
+
 export type BodyType = "sedan" | "hatch" | "suv" | "pickup"
 
 /** Medidas em metros no espaço de desenho; `lift` e `scaleY` levam a carroceria à altura real. */
@@ -24,7 +26,7 @@ export interface CarSpec {
 
 export const bodyTypes: Record<BodyType, { label: string; spec: CarSpec }> = {
   sedan: {
-    label: "Sedã",
+    label: msg("Sedã"),
     spec: {
       lengthFront: 2.25,
       lengthRear: 2.25,
@@ -53,7 +55,7 @@ export const bodyTypes: Record<BodyType, { label: string; spec: CarSpec }> = {
     },
   },
   hatch: {
-    label: "Hatch",
+    label: msg("Hatch"),
     spec: {
       lengthFront: 2.2,
       lengthRear: 2.0,
@@ -82,7 +84,7 @@ export const bodyTypes: Record<BodyType, { label: string; spec: CarSpec }> = {
     },
   },
   suv: {
-    label: "SUV",
+    label: msg("SUV"),
     spec: {
       lengthFront: 2.25,
       lengthRear: 2.32,
@@ -111,7 +113,7 @@ export const bodyTypes: Record<BodyType, { label: string; spec: CarSpec }> = {
     },
   },
   pickup: {
-    label: "Picape",
+    label: msg("Picape"),
     spec: {
       lengthFront: 2.25,
       lengthRear: 2.85,
@@ -162,14 +164,14 @@ export function guessBodyType(modelName: string): BodyType {
 }
 
 export const paintColors = [
-  { label: "Azul-aço", value: "#69789a" },
-  { label: "Branco", value: "#e6e8ea" },
-  { label: "Prata", value: "#a3a9b1" },
-  { label: "Cinza", value: "#4a4f57" },
-  { label: "Preto", value: "#15171a" },
-  { label: "Vermelho", value: "#9c1f24" },
-  { label: "Azul", value: "#1d478f" },
-  { label: "Verde", value: "#2f5a45" },
-  { label: "Bege", value: "#a89a80" },
+  { label: msg("Azul-aço"), value: "#69789a" },
+  { label: msg("Branco"), value: "#e6e8ea" },
+  { label: msg("Prata"), value: "#a3a9b1" },
+  { label: msg("Cinza"), value: "#4a4f57" },
+  { label: msg("Preto"), value: "#15171a" },
+  { label: msg("Vermelho"), value: "#9c1f24" },
+  { label: msg("Azul"), value: "#1d478f" },
+  { label: msg("Verde"), value: "#2f5a45" },
+  { label: msg("Bege"), value: "#a89a80" },
 ]
 export const DEFAULT_PAINT = paintColors[0].value

@@ -1,3 +1,4 @@
+import { activeTranslator } from "./i18n/active"
 import type { FuelRecord } from "./vehicle-store"
 
 /** Média em km/L. O primeiro abastecimento só marca o ponto de partida, então seus litros não contam. */
@@ -9,7 +10,8 @@ export function averageConsumption(records: FuelRecord[]) {
 }
 
 export function formatConsumption(value: number | null) {
+  const { t, formatNumber } = activeTranslator()
   return value === null
-    ? "Sem dados"
-    : `${value.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/L`
+    ? t("Sem dados")
+    : `${formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/L`
 }

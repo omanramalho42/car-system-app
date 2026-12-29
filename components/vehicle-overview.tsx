@@ -9,22 +9,22 @@ import { formatDate, parseLocalDate } from "@/lib/dates"
 import { averageConsumption, formatConsumption } from "@/lib/fuel"
 import { isAlertOverdue, vehicleStore, type PersonalVehicle } from "@/lib/vehicle-store"
 import { cn } from "@/lib/utils"
+import { msg, useI18n } from "@/lib/i18n"
+import type { Translator } from "@/lib/i18n/translator"
 
 export type RecordTab = "alerts" | "fuel" | "invoices" | "notes"
-
-const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 
 /** Maior quilometragem já informada em abastecimentos e manutenções. */
 export const currentMileage = (vehicle: PersonalVehicle) =>
   Math.max(0, ...vehicle.fuelRecords.map((r) => r.odometer), ...vehicle.maintenance.map((m) => m.mileage ?? 0))
 
-function recentRecords(vehicle: PersonalVehicle) {
+function recentRecords(vehicle: PersonalVehicle, { t, formatCurrency, formatNumber }: Translator) {
   return [
     ...vehicle.maintenance.map((m) => ({
       id: m.id,
       part: m.part,
       icon: Wrench,
-      title: `${pieceLabel(m.part, m.partPosition as Position | undefined)}: ${m.title}`,
+      title: `${t(pieceLabel(m.part, m.partPosition as Position | undefined))}: ${m.title}`,
       date: m.date,
       value: m.cost > 0 ? formatCurrency(m.cost) : "",
     })),
@@ -32,7 +32,7 @@ function recentRecords(vehicle: PersonalVehicle) {
       id: r.id,
       tab: "fuel" as const,
       icon: Fuel,
-      title: `Abastecimento de ${r.liters.toLocaleString("pt-BR")} L`,
+      title: t("Abastecimento de {liters} L", { liters: formatNumber(r.liters) }),
       date: r.date,
       value: formatCurrency(r.cost),
     })),
@@ -63,19 +63,21 @@ export function VehicleOverview({
   onCreate: (tab: RecordTab) => void
   onOpenPart: (part: string) => void
 }) {
+  const i18n = useI18n()
+  const { t, formatCurrency, formatNumber } = i18n
   const pending = vehicle.alerts
     .filter((a) => !a.completed)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-  const recent = recentRecords(vehicle)
+  const recent = recentRecords(vehicle, i18n)
   const sum = (records: { cost: number }[]) => formatCurrency(records.reduce((total, r) => total + r.cost, 0))
   const mileage = currentMileage(vehicle)
 
   const stats = [
-    { label: "Quilometragem", value: mileage ? `${mileage.toLocaleString("pt-BR")} km` : "Sem dados" },
-    { label: "Consumo médio", value: formatConsumption(averageConsumption(vehicle.fuelRecords)) },
-    { label: "Combustível", value: sum(vehicle.fuelRecords) },
-    { label: "Manutenções", value: sum(vehicle.maintenance) },
-    { label: "Notas fiscais", value: sum(vehicle.invoices) },
+    { label: t("Quilometragem"), value: mileage ? `${formatNumber(mileage)} km` : t("Sem dados") },
+    { label: t("Consumo médio"), value: formatConsumption(averageConsumption(vehicle.fuelRecords)) },
+    { label: t("Combustível"), value: sum(vehicle.fuelRecords) },
+    { label: t("Manutenções"), value: sum(vehicle.maintenance) },
+    { label: t("Notas fiscais"), value: sum(vehicle.invoices) },
   ]
 
   return (
@@ -93,19 +95,19 @@ export function VehicleOverview({
 
       <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="font-bold text-foreground">Alertas pendentes</h2>
+          <h2 className="font-bold text-foreground">{t("Alertas pendentes")}</h2>
           {pending.length > 0 && (
             <Button variant="ghost" size="sm" onClick={() => onOpenTab("alerts")}>
-              Ver todos ({pending.length})
+              {t("Ver todos ({count})", { count: pending.length })}
             </Button>
           )}
         </div>
         {pending.length === 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">Nada pendente neste veículo.</p>
+            <p className="text-sm text-muted-foreground">{t("Nada pendente neste veículo.")}</p>
             <Button variant="outline" size="sm" onClick={() => onCreate("alerts")}>
               <Bell className="h-4 w-4" />
-              Criar alerta
+              {t("Criar alerta")}
             </Button>
           </div>
         ) : (
@@ -123,8 +125,8 @@ export function VehicleOverview({
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-sm font-medium text-foreground">{alert.title}</p>
                     <p className="text-sm text-muted-foreground">
-                      {alert.part && `${pieceLabel(alert.part, alert.partPosition as Position | undefined)} · `}
-                      {overdue ? "Atrasado desde" : "Vence em"} {formatDate(alert.dueDate)}
+                      {alert.part && `${t(pieceLabel(alert.part, alert.partPosition as Position | undefined))} · `}
+                      {t(overdue ? msg("Atrasado desde {date}") : msg("Vence em {date}"), { date: formatDate(alert.dueDate) })}
                     </p>
                   </div>
                   <Button
@@ -132,11 +134,11 @@ export function VehicleOverview({
                     size="sm"
                     onClick={() => {
                       vehicleStore.toggleAlert(vehicle.makeId, vehicle.modelId, vehicle.year, alert.id)
-                      toast.success("Alerta concluído!")
+                      toast.success(t("Alerta concluído!"))
                     }}
                   >
                     <Check className="h-4 w-4" />
-                    Concluir
+                    {t("Concluir")}
                   </Button>
                 </li>
               )
@@ -146,10 +148,10 @@ export function VehicleOverview({
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <h2 className="mb-3 font-bold text-foreground">Últimos registros</h2>
+        <h2 className="mb-3 font-bold text-foreground">{t("Últimos registros")}</h2>
         {recent.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Manutenções, abastecimentos, notas fiscais e anotações aparecem aqui conforme você registra.
+            {t("Manutenções, abastecimentos, notas fiscais e anotações aparecem aqui conforme você registra.")}
           </p>
         ) : (
           <ul className="-mx-2 flex flex-col">

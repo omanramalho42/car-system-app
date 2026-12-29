@@ -5,6 +5,7 @@ import * as THREE from "three"
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial, OrbitControls } from "@react-three/drei"
 import type { Alert } from "@/lib/vehicle-store"
+import { useI18n } from "@/lib/i18n"
 import type { BodyType } from "./body-types"
 import { getCarModel, type CarModel, type MaterialKind, type Piece } from "./car-geometry"
 import {
@@ -499,6 +500,7 @@ export default function CarScene({
   onToggleTrunk,
   ...props
 }: SceneProps) {
+  const { t } = useI18n()
   const model = getCarModel(bodyType)
   const [hovered, setHovered] = useState<Piece | null>(null)
   const elements = useRef(new Map<string, HTMLElement>())
@@ -512,7 +514,7 @@ export default function CarScene({
       {
         key: "callout:hood",
         anchor: [1.55, top * 0.68, 0] as [number, number, number],
-        name: "capô",
+        name: t("capô"),
         open: props.hoodOpen,
         toggle: onToggleHood,
       },
@@ -523,12 +525,12 @@ export default function CarScene({
           bodyType === "pickup" ? top * 0.68 : top * 0.73,
           0,
         ] as [number, number, number],
-        name: bodyType === "pickup" ? "caçamba" : "porta-malas",
+        name: bodyType === "pickup" ? t("caçamba") : t("porta-malas"),
         open: props.trunkOpen,
         toggle: onToggleTrunk,
       },
     ].filter((c) => c.toggle && !props.xray)
-  }, [model, bodyType, props.hoodOpen, props.trunkOpen, props.xray, onToggleHood, onToggleTrunk])
+  }, [model, bodyType, props.hoodOpen, props.trunkOpen, props.xray, onToggleHood, onToggleTrunk, t])
   const tracked = useMemo(() => [...markers, ...callouts], [markers, callouts])
 
   const track = (key: string) => (element: HTMLElement | null) => {
@@ -593,9 +595,9 @@ export default function CarScene({
             <button
               type="button"
               onClick={callout.toggle}
-              className="pointer-events-auto -mt-1 whitespace-nowrap rounded-md px-1 py-0.5 text-left text-sm leading-tight text-white/60 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-ring"
+              className="pointer-events-auto -mt-1 whitespace-nowrap rounded-md px-1 py-0.5 text-start text-sm leading-tight text-white/60 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {callout.open ? "Fechar" : "Abrir"}
+              {callout.open ? t("Fechar") : t("Abrir")}
               <span className="block font-semibold text-white">{callout.name}</span>
             </button>
           </div>
@@ -614,7 +616,7 @@ export default function CarScene({
       <div ref={tooltip} className="pointer-events-none absolute left-0 top-0 z-[2]">
         {hovered && (
           <span className="block -translate-x-1/2 -translate-y-9 whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-lg">
-            {pieceLabel(hovered.part, hovered.position)}
+            {t(pieceLabel(hovered.part, hovered.position))}
           </span>
         )}
       </div>
