@@ -15,3 +15,12 @@ export function localToday() {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
+
+const BUSINESS_TIME_ZONE = "America/Sao_Paulo"
+
+/** Hoje no horário de Brasília. Dá o mesmo resultado no servidor e no navegador. */
+export const businessToday = () => new Date().toLocaleDateString("en-CA", { timeZone: BUSINESS_TIME_ZONE })
+
+/** Dia de um instante gravado no banco, também igual no servidor e no navegador. */
+export const formatDay = (instant: Date | string, locale: string) =>
+  new Date(instant).toLocaleDateString(locale, { timeZone: BUSINESS_TIME_ZONE })

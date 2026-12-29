@@ -7,18 +7,20 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { FormField } from "@/components/shops/form-field"
+import { msg, useI18n } from "@/lib/i18n"
 import { authClient } from "@/lib/auth-client"
 
 const messages: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "E-mail ou senha incorretos.",
-  USER_ALREADY_EXISTS: "Já existe uma conta com este e-mail. Entre com a sua senha.",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Já existe uma conta com este e-mail. Entre com a sua senha.",
-  INVALID_EMAIL: "Confira o e-mail digitado.",
-  PASSWORD_TOO_SHORT: "A senha precisa de pelo menos 8 caracteres.",
-  PASSWORD_TOO_LONG: "A senha pode ter até 128 caracteres.",
+  INVALID_EMAIL_OR_PASSWORD: msg("E-mail ou senha incorretos."),
+  USER_ALREADY_EXISTS: msg("Já existe uma conta com este e-mail. Entre com a sua senha."),
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: msg("Já existe uma conta com este e-mail. Entre com a sua senha."),
+  INVALID_EMAIL: msg("Confira o e-mail digitado."),
+  PASSWORD_TOO_SHORT: msg("A senha precisa de pelo menos 8 caracteres."),
+  PASSWORD_TOO_LONG: msg("A senha pode ter até 128 caracteres."),
 }
 
 export function AuthForm({ next }: { next: string }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [mode, setMode] = useState<"signin" | "signup">("signin")
   const [pending, setPending] = useState(false)
@@ -40,8 +42,8 @@ export function AuthForm({ next }: { next: string }) {
       setError(
         messages[result.error.code ?? ""] ??
           (result.error.status === 429
-            ? "Muitas tentativas. Espere um minuto e tente de novo."
-            : "Não foi possível entrar agora. Tente de novo.")
+            ? msg("Muitas tentativas. Espere um minuto e tente de novo.")
+            : msg("Não foi possível entrar agora. Tente de novo."))
       )
       return
     }
@@ -59,20 +61,20 @@ export function AuthForm({ next }: { next: string }) {
         }}
       >
         <TabsList className="mb-6 w-full">
-          <TabsTrigger value="signin">Entrar</TabsTrigger>
-          <TabsTrigger value="signup">Criar conta</TabsTrigger>
+          <TabsTrigger value="signin">{t("Entrar")}</TabsTrigger>
+          <TabsTrigger value="signup">{t("Criar conta")}</TabsTrigger>
         </TabsList>
       </Tabs>
       <form onSubmit={submit} className="flex flex-col gap-5">
         {signingUp && (
-          <FormField label="Nome">
+          <FormField label={t("Nome")}>
             {(field) => <Input {...field} name="name" autoComplete="name" required maxLength={80} />}
           </FormField>
         )}
-        <FormField label="E-mail">
+        <FormField label={t("E-mail")}>
           {(field) => <Input {...field} name="email" type="email" autoComplete="email" required />}
         </FormField>
-        <FormField label="Senha" hint={signingUp ? "Pelo menos 8 caracteres." : undefined}>
+        <FormField label={t("Senha")} hint={signingUp ? t("Pelo menos 8 caracteres.") : undefined}>
           {(field) => (
             <Input
               {...field}
@@ -86,12 +88,12 @@ export function AuthForm({ next }: { next: string }) {
         </FormField>
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         <Button type="submit" size="lg" disabled={pending}>
           {pending && <Spinner />}
-          {signingUp ? "Criar conta" : "Entrar"}
+          {signingUp ? t("Criar conta") : t("Entrar")}
         </Button>
       </form>
     </div>

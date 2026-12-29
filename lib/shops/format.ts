@@ -1,14 +1,15 @@
+import type { Translator } from "@/lib/i18n/translator"
 import type { priceType } from "@/lib/db/schema"
 
 export type PriceType = (typeof priceType.enumValues)[number]
 
-const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
-
-export const formatCents = (cents: number) => currency.format(cents / 100)
-
-export function formatPrice(item: { priceType: PriceType; priceCents: number | null }) {
-  if (item.priceType === "quote" || item.priceCents === null) return "Sob orçamento"
-  return item.priceType === "from" ? `A partir de ${formatCents(item.priceCents)}` : formatCents(item.priceCents)
+export function formatPrice(
+  item: { priceType: PriceType; priceCents: number | null },
+  { t, formatCurrency }: Pick<Translator, "t" | "formatCurrency">
+) {
+  if (item.priceType === "quote" || item.priceCents === null) return t("Sob orçamento")
+  const price = formatCurrency(item.priceCents / 100)
+  return item.priceType === "from" ? t("A partir de {price}", { price }) : price
 }
 
 /** Lê "1.234,56", "1234,5", "R$ 80" ou "80.50". Devolve nulo se não for um valor. */
@@ -27,8 +28,8 @@ export function formatDuration(minutes: number) {
   return [hours ? `${hours} h` : "", rest ? `${rest} min` : ""].filter(Boolean).join(" ")
 }
 
-export function formatDistance(km: number) {
-  return km < 1 ? `${Math.max(100, Math.round(km * 10) * 100)} m` : `${km.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`
+export function formatDistance(km: number, { formatNumber }: Pick<Translator, "formatNumber">) {
+  return km < 1 ? `${Math.max(100, Math.round(km * 10) * 100)} m` : `${formatNumber(km, { maximumFractionDigits: 1 })} km`
 }
 
 export function formatPhone(value: string) {
