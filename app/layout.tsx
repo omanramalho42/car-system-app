@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { Toaster } from 'sonner'
 import { AppHeader } from '@/components/app-header'
+import { ManualAutoDownload } from '@/components/vehicle-manual/manual-auto-download'
 import './globals.css'
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
@@ -46,6 +47,7 @@ export default function RootLayout({
     <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <body className="font-sans antialiased min-h-screen bg-background text-foreground">
         <AppHeader />
+        <ManualAutoDownload />
         <main className="flex-1">
           {children}
         </main>
