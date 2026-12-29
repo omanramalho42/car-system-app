@@ -13,16 +13,19 @@ import {
   Heart,
   Settings,
   FileText,
+  Store,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useState } from "react"
+import { AccountMenu } from "@/components/account-menu"
 import { usePersonalVehicles } from "@/lib/vehicle-store"
 import { cn } from "@/lib/utils"
 
 const navItems = [
   { href: "/", label: "Explorar", icon: Search },
   { href: "/meus-veiculos", label: "Meus Veiculos", icon: Heart },
+  { href: "/lojas", label: "Lojas", icon: Store },
   { href: "/manutencao", label: "Manutencao", icon: Wrench },
   { href: "/alertas", label: "Alertas", icon: Bell },
   { href: "/relatorios", label: "Relatorios", icon: FileText },
@@ -50,7 +53,7 @@ export function AppHeader() {
           </span>
         </Link>
 
-        <nav className="ml-8 hidden items-center gap-1 lg:flex">
+        <nav className="ml-8 hidden items-center gap-1 xl:flex">
           {navItems.map((item) => {
             const Icon = item.icon
             const isActive = pathname === item.href
@@ -90,9 +93,11 @@ export function AppHeader() {
             </Button>
           </Link>
 
+          <AccountMenu />
+
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden">
+              <Button variant="ghost" size="icon" className="xl:hidden">
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Menu</span>
               </Button>
