@@ -5,6 +5,7 @@ import { ShopsUnavailable } from "@/components/shops/shops-unavailable"
 import { getCurrentUser } from "@/lib/auth"
 import { isDatabaseConfigured } from "@/lib/db"
 import { getI18n } from "@/lib/i18n/server"
+import { isPricewiseConfigured } from "@/lib/parts/pricewise"
 import { getShopQuote, listQuoteTemplates } from "@/lib/quotes/queries"
 import { getQuoteVisit } from "@/lib/reviews/queries"
 import { getOwnedShop } from "@/lib/shops/queries"
@@ -30,6 +31,7 @@ export default async function ShopQuotePage({ params }: { params: Promise<{ id: 
       quote={quote}
       visit={visit}
       templates={templates}
+      partPrices={isPricewiseConfigured()}
     />
   )
 }

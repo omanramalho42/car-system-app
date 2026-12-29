@@ -29,11 +29,13 @@ export function QuoteEditor({
   shopSpecialties,
   quote,
   templates,
+  partPrices,
 }: {
   shopId: string
   shopSpecialties: string[]
   quote: ShopQuote
   templates: ShopQuoteTemplate[]
+  partPrices: boolean
 }) {
   const { t, formatCurrency } = useI18n()
   const router = useRouter()
@@ -112,6 +114,7 @@ export function QuoteEditor({
           item.kind !== kind ? null : (
             <QuoteItemRow
               key={item.key}
+              shopId={partPrices ? shopId : null}
               item={item}
               types={types}
               error={(field) => error(`items.${index}.${field}`)}
