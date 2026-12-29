@@ -6,11 +6,12 @@ import { getCurrentUser } from "@/lib/auth"
 import { isUuid } from "@/lib/community/format"
 import { createdToday } from "@/lib/community/queries"
 import { getDb } from "@/lib/db"
-import { serviceVisits, shopReviews } from "@/lib/db/schema"
+import { quotes, serviceVisits, shopReviews } from "@/lib/db/schema"
 import { getI18n } from "@/lib/i18n/server"
 import { msg } from "@/lib/i18n/translator"
 import type { ActionResult } from "@/lib/shops/actions"
 import { getOwnedShop } from "@/lib/shops/queries"
+import { specialtyOfService } from "@/lib/shops/specialties"
 import { fieldErrors } from "@/lib/shops/validation"
 import { getVisitByToken, isShopMember } from "./queries"
 import { replySchema, reviewSchema, type ReviewInput } from "./validation"
@@ -80,6 +81,44 @@ export async function createVisit(shopId: string, itemId: string): Promise<Actio
     .returning({ token: serviceVisits.claimToken })
   revalidatePath(`/minha-loja/${shop.id}`)
   return { ok: true, token: visit.token }
+}
+
+/**
+ * Conclui o serviço de um orçamento aprovado e libera a avaliação. O cliente também pode concluir,
+ * para que a loja não evite uma nota ruim deixando o serviço em aberto.
+ */
+export async function completeQuote(quoteId: string): Promise<ActionResult> {
+  const user = await getCurrentUser()
+  if (!user) return fail(SIGNED_OUT)
+  const quote = isUuid(quoteId)
+    ? await getDb().query.quotes.findFirst({
+        where: eq(quotes.id, quoteId),
+        with: { items: true, shop: { columns: { slug: true } } },
+      })
+    : undefined
+  if (!quote || (quote.customerId !== user.id && !(await getOwnedShop(quote.shopId, user.id)))) {
+    return fail(msg("Você não tem acesso a este orçamento."))
+  }
+  if (quote.status !== "approved") return fail(msg("Só um orçamento aprovado pode ser concluído."))
+  const serviceType = quote.items
+    .filter((item) => item.kind === "service" && item.serviceType)
+    .sort((a, b) => a.position - b.position)[0]?.serviceType
+  // Se a loja e o cliente concluírem ao mesmo tempo, vale o primeiro.
+  await getDb()
+    .insert(serviceVisits)
+    .values({
+      shopId: quote.shopId,
+      customerId: quote.customerId,
+      quoteId: quote.id,
+      specialty: serviceType ? specialtyOfService(serviceType) : null,
+      serviceType: serviceType ?? null,
+      title: quote.title,
+    })
+    .onConflictDoNothing({ target: serviceVisits.quoteId })
+  revalidatePath(`/orcamentos/${quote.id}`)
+  revalidatePath(`/minha-loja/${quote.shopId}`, "layout")
+  revalidatePath(`/lojas/${quote.shop.slug}`)
+  return { ok: true }
 }
 
 /** Texto vazio apaga a resposta. */

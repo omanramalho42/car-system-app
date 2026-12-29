@@ -116,3 +116,19 @@ export function listPendingVisits(shopId: string) {
 }
 
 export type PendingVisit = Awaited<ReturnType<typeof listPendingVisits>>[number]
+
+/** Serviço concluído a partir de um orçamento. Quem chama já conferiu o acesso ao orçamento. */
+export async function getQuoteVisit(quoteId: string) {
+  const [row] = await getDb()
+    .select({
+      token: serviceVisits.claimToken,
+      completedAt: serviceVisits.completedAt,
+      reviewed: sql<boolean>`${shopReviews.id} is not null`,
+    })
+    .from(serviceVisits)
+    .leftJoin(shopReviews, eq(shopReviews.visitId, serviceVisits.id))
+    .where(eq(serviceVisits.quoteId, quoteId))
+  return row ?? null
+}
+
+export type QuoteVisit = NonNullable<Awaited<ReturnType<typeof getQuoteVisit>>>

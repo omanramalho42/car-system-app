@@ -53,12 +53,14 @@ CREATE TABLE "service_visits" (
 	"shop_id" uuid NOT NULL,
 	"customer_id" text,
 	"claim_token" uuid DEFAULT gen_random_uuid() NOT NULL,
-	"specialty" text NOT NULL,
+	"quote_id" uuid,
+	"specialty" text,
 	"service_type" text,
 	"title" text NOT NULL,
 	"completed_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "service_visits_claim_token_unique" UNIQUE("claim_token")
+	CONSTRAINT "service_visits_claim_token_unique" UNIQUE("claim_token"),
+	CONSTRAINT "service_visits_quote_id_unique" UNIQUE("quote_id")
 );
 --> statement-breakpoint
 CREATE TABLE "shop_reviews" (
@@ -89,6 +91,7 @@ ALTER TABLE "content_reports" ADD CONSTRAINT "content_reports_reporter_id_user_i
 ALTER TABLE "moderators" ADD CONSTRAINT "moderators_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "service_visits" ADD CONSTRAINT "service_visits_shop_id_shops_id_fk" FOREIGN KEY ("shop_id") REFERENCES "public"."shops"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "service_visits" ADD CONSTRAINT "service_visits_customer_id_user_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "service_visits" ADD CONSTRAINT "service_visits_quote_id_quotes_id_fk" FOREIGN KEY ("quote_id") REFERENCES "public"."quotes"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shop_reviews" ADD CONSTRAINT "shop_reviews_visit_id_service_visits_id_fk" FOREIGN KEY ("visit_id") REFERENCES "public"."service_visits"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shop_reviews" ADD CONSTRAINT "shop_reviews_shop_id_shops_id_fk" FOREIGN KEY ("shop_id") REFERENCES "public"."shops"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shop_reviews" ADD CONSTRAINT "shop_reviews_author_id_user_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

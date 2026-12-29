@@ -27,6 +27,10 @@
     "one": "{count} denúncia",
     "other": "{count} denúncias"
   },
+  "{count} dias": {
+    "one": "{count} dia",
+    "other": "{count} dias"
+  },
   "{count} fotos": {
     "one": "{count} foto",
     "other": "{count} fotos"
@@ -46,6 +50,10 @@
   "{count} páginas encontradas": {
     "one": "{count} página encontrada",
     "other": "{count} páginas encontradas"
+  },
+  "{count} unidades": {
+    "one": "{count} unidade",
+    "other": "{count} unidades"
   },
   "{count} veículos disponíveis": {
     "one": "{count} veículo disponível",
