@@ -13,10 +13,12 @@ import {
   Heart,
   Settings,
   FileText,
+  Store,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useState } from "react"
+import { AccountMenu } from "@/components/account-menu"
 import { usePersonalVehicles } from "@/lib/vehicle-store"
 import { cn } from "@/lib/utils"
 import { msg, useI18n } from "@/lib/i18n"
@@ -25,6 +27,7 @@ import { LanguageSelect } from "@/components/i18n/language-select"
 const navItems = [
   { href: "/explorar", label: msg("Explorar"), icon: Search },
   { href: "/meus-veiculos", label: msg("Meus Veículos"), icon: Heart },
+  { href: "/lojas", label: msg("Lojas"), icon: Store },
   { href: "/manutencao", label: msg("Manutenção"), icon: Wrench },
   { href: "/alertas", label: msg("Alertas"), icon: Bell },
   { href: "/relatorios", label: msg("Relatórios"), icon: FileText },
@@ -56,7 +59,7 @@ export function AppHeader() {
           </span>
         </Link>
 
-        <nav className="ms-4 hidden items-center gap-1 xl:flex">
+        <nav className="ms-4 hidden items-center gap-1 xl:max-2xl:ms-2 xl:flex">
           {navItems.map((item) => {
             const Icon = item.icon
             const isActive = pathname === item.href
@@ -85,7 +88,7 @@ export function AppHeader() {
 
         <div className="ms-auto flex items-center gap-3">
           <Link href="/meus-veiculos">
-            <Button variant="outline" size="sm" className="hidden gap-2 sm:flex">
+            <Button variant="outline" size="sm" className="hidden gap-2 sm:flex xl:max-2xl:hidden">
               <LayoutDashboard className="h-4 w-4" />
               <span>{t("Meu Painel")}</span>
               {vehicles.length > 0 && (
@@ -97,6 +100,7 @@ export function AppHeader() {
           </Link>
 
           <LanguageSelect className="hidden sm:flex xl:max-2xl:*:data-[slot=select-value]:hidden" />
+          <AccountMenu />
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>

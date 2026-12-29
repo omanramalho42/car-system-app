@@ -118,6 +118,7 @@ export function Landing() {
             <nav>
               <Link href="/explorar">{t("Explorar veículos")}</Link>
               <Link href="/meus-veiculos">{t("Meus veículos")}</Link>
+              <Link href="/lojas">{t("Lojas")}</Link>
               <Link href="/manutencao">{t("Manutenção")}</Link>
               <Link href="/alertas">{t("Alertas")}</Link>
             </nav>
@@ -295,26 +296,61 @@ function Services({ rtl }: { rtl: boolean }) {
   const sign = rtl ? -1 : 1
   const forward = useTransform(scrollYProgress, [0, 1], reducedMotion ? ["0%", "0%"] : ["0%", `${-38 * sign}%`])
   const backward = useTransform(scrollYProgress, [0, 1], reducedMotion ? ["0%", "0%"] : [`${-38 * sign}%`, "0%"])
+  // Cada serviço abre a busca de lojas já filtrada pela especialidade.
   const rows = [
-    { x: forward, items: [t("Lava-jato"), t("Alinhamento e balanceamento"), t("Elétrica"), t("Funilaria")] },
-    { x: backward, items: [t("Limpeza de TBI"), t("Velas e ignição"), t("Película fumê"), t("Climatização")] },
-    { x: forward, items: [t("Escapamento"), t("Antena shark"), t("Suspensão"), t("Freios")] },
+    {
+      x: forward,
+      items: [
+        { name: t("Lava-jato"), specialty: "lava-jato" },
+        { name: t("Alinhamento e balanceamento"), specialty: "alinhamento" },
+        { name: t("Elétrica"), specialty: "eletrica" },
+        { name: t("Funilaria"), specialty: "funilaria" },
+      ],
+    },
+    {
+      x: backward,
+      items: [
+        { name: t("Limpeza de TBI"), specialty: "ignicao-injecao" },
+        { name: t("Velas e ignição"), specialty: "ignicao-injecao" },
+        { name: t("Película fumê"), specialty: "fume" },
+        { name: t("Climatização"), specialty: "ar-condicionado" },
+      ],
+    },
+    {
+      x: forward,
+      items: [
+        { name: t("Escapamento"), specialty: "escapamento" },
+        { name: t("Antena shark"), specialty: "acessorios" },
+        { name: t("Suspensão"), specialty: "suspensao-freios" },
+        { name: t("Freios"), specialty: "suspensao-freios" },
+      ],
+    },
   ]
   return (
     <section ref={ref} className="landing-services">
       <motion.div className="landing-services-copy" {...rise}>
+        <h2>{t("Do lava-jato à injeção eletrônica.")}</h2>
         <div>
-          <Soon />
-          <h2>{t("Do lava-jato à injeção eletrônica.")}</h2>
+          <p>{t("Oficinas e lojas com CNPJ conferido, no mapa, com serviços, fotos e preços. Em breve, uma comunidade para contar como foi.")}</p>
+          <div className="landing-actions">
+            <Link href="/lojas" className="landing-primary">
+              {t("Encontrar uma loja")}
+              <ArrowRight aria-hidden />
+            </Link>
+            <Link href="/minha-loja/nova" className="landing-secondary">
+              {t("Cadastrar minha loja")}
+            </Link>
+          </div>
         </div>
-        <p>{t("Oficinas e lojas com CNPJ conferido, no mapa da sua cidade, com serviços, fotos e preços. E uma comunidade para contar como foi.")}</p>
       </motion.div>
       <div className="landing-rows">
         {rows.map((row, i) => (
           <motion.ul key={i} style={{ x: row.x }}>
             {[...row.items, ...row.items].map((item, j) => (
               <li key={j} aria-hidden={j >= row.items.length}>
-                {item}
+                <Link href={`/lojas?especialidade=${item.specialty}`} prefetch={false} tabIndex={j >= row.items.length ? -1 : undefined}>
+                  {item.name}
+                </Link>
               </li>
             ))}
           </motion.ul>
