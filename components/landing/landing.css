@@ -27,10 +27,11 @@
 .landing-stage { position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 0; background: radial-gradient(ellipse at 65% 60%, #14181d, var(--night) 60%); }
 .landing-callouts { position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 1; overflow: hidden; pointer-events: none; }
 .landing-callout { position: absolute; top: 0; left: 0; opacity: 0; --tone: var(--attention); }
+.landing-callout { height: 0; }
 .landing-callout[data-tone="inspection"] { --tone: var(--inspection); }
 .landing-callout i { position: absolute; left: 0; bottom: 0; width: 1px; height: clamp(4rem, 13vh, 8rem); background: linear-gradient(var(--lamp), var(--tone)); }
 .landing-callout i::after { content: ""; position: absolute; bottom: -4px; left: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 30%, transparent); }
-.landing-callout div { position: absolute; left: 0.75rem; bottom: calc(clamp(4rem, 13vh, 8rem) - 2.6rem); white-space: nowrap; padding: 0.5rem 0.8rem; border-radius: 0.6rem; background: rgb(5 6 7 / 0.82); font-size: 0.875rem; line-height: 1.4; }
+.landing-callout div { position: absolute; left: 0.75rem; top: calc(-1 * clamp(4rem, 13vh, 8rem)); white-space: nowrap; padding: 0.5rem 0.8rem; border-radius: 0.6rem; background: rgb(5 6 7 / 0.82); font-size: 0.875rem; line-height: 1.4; }
 .landing-callout :is(strong, span) { display: block; }
 .landing-callout strong { font-weight: 600; }
 .landing-callout span { color: var(--dim); }
@@ -126,7 +127,7 @@
 .landing-finale nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .landing-finale nav a:hover { color: var(--lamp); }
 
-@media (max-width: 479px) { .landing .landing-language { font-size: 0; gap: 0; } .landing-enter { padding-inline: 1rem; } }
+@media (max-width: 479px) { .landing-callout div { width: max-content; max-width: 34vw; white-space: normal; } .landing .landing-language { font-size: 0; gap: 0; } .landing-enter { padding-inline: 1rem; } }
 
 /* No celular o carro fica em cima e o texto embaixo */
 @media (max-width: 899px), (max-aspect-ratio: 9/10) {
