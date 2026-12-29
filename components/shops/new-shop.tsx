@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { msg, useI18n } from "@/lib/i18n"
 import { createShop } from "@/lib/shops/actions"
 import { formatCnpj, isValidCnpj, normalizeCnpj } from "@/lib/shops/cnpj"
 import type { Company } from "@/lib/shops/cnpj-lookup"
@@ -25,6 +26,7 @@ const titleCase = (value: string) =>
     .join(" ")
 
 export function NewShop() {
+  const { t } = useI18n()
   const router = useRouter()
   const [cnpj, setCnpj] = useState("")
   const [company, setCompany] = useState<Company | null>(null)
@@ -34,7 +36,7 @@ export function NewShop() {
   async function check(event: React.FormEvent) {
     event.preventDefault()
     if (!isValidCnpj(cnpj)) {
-      setError("CNPJ inválido. Confira os caracteres digitados.")
+      setError(msg("CNPJ inválido. Confira os caracteres digitados."))
       return
     }
     setChecking(true)
@@ -45,7 +47,7 @@ export function NewShop() {
       if (response.ok) setCompany(body)
       else setError(body.error)
     } catch {
-      setError("Sem conexão. Tente de novo.")
+      setError(msg("Sem conexão. Tente de novo."))
     } finally {
       setChecking(false)
     }
@@ -55,8 +57,8 @@ export function NewShop() {
     return (
       <form onSubmit={check} noValidate className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6">
         <FormField
-          label="CNPJ da empresa"
-          hint="Consultamos a Receita Federal e preenchemos os dados para você. MEI também pode."
+          label={t("CNPJ da empresa")}
+          hint={t("Consultamos a Receita Federal e preenchemos os dados para você. MEI também pode.")}
           error={error}
         >
           {(field) => (
@@ -75,7 +77,7 @@ export function NewShop() {
         </FormField>
         <Button type="submit" size="lg" className="self-start" disabled={checking}>
           {checking ? <Spinner /> : <Search />}
-          Validar CNPJ
+          {t("Validar CNPJ")}
         </Button>
       </form>
     )
@@ -90,24 +92,24 @@ export function NewShop() {
             <div className="min-w-0">
               <p className="break-words font-bold text-foreground">{company.legalName}</p>
               <p className="text-sm text-muted-foreground">
-                {formatCnpj(company.cnpj)}, ativo na Receita Federal
+                {t("CNPJ {cnpj}, ativo na Receita Federal", { cnpj: formatCnpj(company.cnpj) })}
               </p>
               <p className="text-sm text-muted-foreground">{company.cnaeDescription}</p>
             </div>
           </div>
           <Button variant="ghost" size="sm" onClick={() => setCompany(null)}>
-            Trocar CNPJ
+            {t("Trocar CNPJ")}
           </Button>
         </div>
         {!company.automotive && (
           <p className="flex gap-2 text-sm text-accent">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-            Nenhuma atividade deste CNPJ é do ramo automotivo. Confira se é a empresa certa antes de continuar.
+            {t("Nenhuma atividade deste CNPJ é do ramo automotivo. Confira se é a empresa certa antes de continuar.")}
           </p>
         )}
       </div>
       <ShopForm
-        submitLabel="Criar loja"
+        submitLabel={t("Criar loja")}
         initial={{
           name: titleCase(company.tradeName || company.legalName).slice(0, 80),
           description: "",
@@ -127,7 +129,7 @@ export function NewShop() {
         onSubmit={async (input) => {
           const result = await createShop(company.cnpj, input)
           if (result.ok) {
-            toast.success("Loja criada. Agora cadastre seus serviços e produtos.")
+            toast.success(t("Loja criada. Agora cadastre seus serviços e produtos."))
             router.push(`/minha-loja/${result.id}`)
           }
           return result

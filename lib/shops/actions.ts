@@ -4,15 +4,18 @@ import { and, eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { getCurrentUser } from "@/lib/auth"
 import { getDb } from "@/lib/db"
+import { msg } from "@/lib/i18n/translator"
 import { catalogItems, catalogMedia, shopMembers, shops, shopSpecialties } from "@/lib/db/schema"
 import { inactiveMessage, lookupCompany, lookupMessages } from "./cnpj-lookup"
 import { slugify } from "./format"
 import { deleteMedia, isShopMediaUrl, mediaDriver } from "./media"
 import { getOwnedShop } from "./queries"
+import type { ShopTheme } from "./theme"
 import {
   catalogItemSchema,
   fieldErrors,
   shopSchema,
+  themeSchema,
   type CatalogItemInput,
   type FieldErrors,
   type ShopInput,
@@ -25,9 +28,9 @@ const fail = (error: string, fields?: FieldErrors): { ok: false; error: string; 
   error,
   fields,
 })
-const INVALID = "Confira os campos destacados."
-const NO_ACCESS = "Você não tem acesso a esta loja."
-const SIGNED_OUT = "Sua sessão terminou. Entre de novo."
+const INVALID = msg("Confira os campos destacados.")
+const NO_ACCESS = msg("Você não tem acesso a esta loja.")
+const SIGNED_OUT = msg("Sua sessão terminou. Entre de novo.")
 
 const isUniqueViolation = (error: unknown): boolean =>
   error instanceof Error && ((error as { code?: string }).code === "23505" || isUniqueViolation(error.cause))
@@ -38,7 +41,7 @@ async function ownedShop(shopId: string) {
 }
 
 function revalidateShop(shop: { id: string; slug: string }) {
-  revalidatePath(`/minha-loja/${shop.id}`)
+  revalidatePath(`/minha-loja/${shop.id}`, "layout")
   revalidatePath(`/lojas/${shop.slug}`)
 }
 
@@ -51,7 +54,7 @@ export async function createShop(cnpj: string, input: ShopInput): Promise<Action
   // A consulta é refeita no servidor: o que o navegador diz sobre o CNPJ não vale como prova.
   const lookup = await lookupCompany(cnpj)
   if (!lookup.ok) return fail(lookupMessages[lookup.reason])
-  if (!lookup.company.active) return fail(inactiveMessage(lookup.company.status))
+  if (!lookup.company.active) return fail(inactiveMessage)
   const { company } = lookup
   const { specialties, ...data } = parsed.data
 
@@ -76,7 +79,7 @@ export async function createShop(cnpj: string, input: ShopInput): Promise<Action
     })
     return { ok: true, id }
   } catch (error) {
-    if (isUniqueViolation(error)) return fail("Este CNPJ já tem uma loja cadastrada.")
+    if (isUniqueViolation(error)) return fail(msg("Este CNPJ já tem uma loja cadastrada."))
     throw error
   }
 }
@@ -97,11 +100,28 @@ export async function updateShop(shopId: string, input: ShopInput): Promise<Acti
   return { ok: true }
 }
 
+export async function updateShopTheme(shopId: string, input: ShopTheme): Promise<ActionResult> {
+  const shop = await ownedShop(shopId)
+  if (!shop) return fail(NO_ACCESS)
+  const parsed = themeSchema.safeParse(input)
+  if (!parsed.success) return fail(INVALID, fieldErrors(parsed.error))
+  const theme = parsed.data
+  const urls = themeUrls(theme)
+  if (!urls.every((url) => isShopMediaUrl(url, shop.id))) return fail(msg("Envie as imagens de novo."))
+  await getDb().update(shops).set({ theme }).where(eq(shops.id, shop.id))
+  await deleteMedia(themeUrls(shop.theme).filter((url) => !urls.includes(url)))
+  revalidateShop(shop)
+  return { ok: true }
+}
+
+const themeUrls = (theme: ShopTheme) =>
+  [theme.logoUrl, theme.coverUrl, theme.backgroundUrl].filter((url): url is string => url !== null)
+
 export async function setShopPublished(shopId: string, published: boolean): Promise<ActionResult> {
   const shop = await ownedShop(shopId)
   if (!shop) return fail(NO_ACCESS)
   if (published && !shop.items.some((item) => item.active)) {
-    return fail("Cadastre pelo menos um serviço ou produto antes de publicar.")
+    return fail(msg("Cadastre pelo menos um serviço ou produto antes de publicar."))
   }
   await getDb().update(shops).set({ published }).where(eq(shops.id, shop.id))
   revalidateShop(shop)
@@ -120,12 +140,12 @@ export async function saveCatalogItem(
   const { media, ...data } = parsed.data
 
   if (media.length === 0 && mediaDriver() !== "none") {
-    return fail(INVALID, { media: "Envie pelo menos uma foto ou um vídeo." })
+    return fail(INVALID, { media: msg("Envie pelo menos uma foto ou um vídeo.") })
   }
-  if (!media.every((m) => isShopMediaUrl(m.url, shop.id))) return fail(INVALID, { media: "Envie os arquivos de novo." })
+  if (!media.every((m) => isShopMediaUrl(m.url, shop.id))) return fail(INVALID, { media: msg("Envie os arquivos de novo.") })
 
   const current = itemId ? shop.items.find((item) => item.id === itemId) : undefined
-  if (itemId && !current) return fail("Este item não existe mais.")
+  if (itemId && !current) return fail(msg("Este item não existe mais."))
 
   await getDb().transaction(async (tx) => {
     let id = current?.id

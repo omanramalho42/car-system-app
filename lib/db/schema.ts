@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   doublePrecision,
   index,
   integer,
@@ -16,6 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 import type { OpeningHours } from "@/lib/shops/opening-hours"
+import { defaultTheme, type ShopTheme } from "../shops/theme"
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 const updatedAt = () =>
@@ -123,6 +125,7 @@ export const shops = pgTable(
     lat: doublePrecision("lat").notNull(),
     lng: doublePrecision("lng").notNull(),
     openingHours: jsonb("opening_hours").$type<OpeningHours>().notNull(),
+    theme: jsonb("theme").$type<ShopTheme>().notNull().default(defaultTheme),
     published: boolean("published").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -145,6 +148,8 @@ export const shopMembers = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: shopRole("role").notNull(),
+    /** O que o operador sabe fazer, com os mesmos ids das especialidades da loja. */
+    specialties: text("specialties").array().notNull().default([]),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.shopId, t.userId] }), index("shop_members_user_idx").on(t.userId)]
@@ -206,6 +211,137 @@ export const catalogMedia = pgTable(
   (t) => [uniqueIndex("catalog_media_position_idx").on(t.itemId, t.position)]
 )
 
+/* Operação da empresa */
+
+export const inviteKind = pgEnum("invite_kind", ["operator", "customer"])
+export const vehicleOwnership = pgEnum("vehicle_ownership", ["shop", "customer"])
+export const measurementItem = pgEnum("measurement_item", ["battery", "tires", "brakes", "oil"])
+export const taskStatus = pgEnum("task_status", ["todo", "doing", "done"])
+
+/** Veículos da própria empresa ou de clientes. O dono do carro só vê o seu depois de aceitar o convite. */
+export const shopVehicles = pgTable(
+  "shop_vehicles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    ownership: vehicleOwnership("ownership").notNull(),
+    make: text("make").notNull(),
+    model: text("model").notNull(),
+    year: integer("year").notNull(),
+    plate: text("plate"),
+    mileage: integer("mileage"),
+    /** Anotações internas da empresa, que o cliente não vê. */
+    notes: text("notes").notNull().default(""),
+    customerName: text("customer_name"),
+    customerPhone: text("customer_phone"),
+    customerUserId: text("customer_user_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("shop_vehicles_plate_idx").on(t.shopId, t.plate),
+    index("shop_vehicles_customer_idx").on(t.customerUserId),
+  ]
+)
+
+export const vehicleMeasurements = pgTable(
+  "vehicle_measurements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    vehicleId: uuid("vehicle_id")
+      .notNull()
+      .references(() => shopVehicles.id, { onDelete: "cascade" }),
+    item: measurementItem("item").notNull(),
+    percent: integer("percent").notNull(),
+    measuredOn: date("measured_on").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("vehicle_measurements_vehicle_idx").on(t.vehicleId, t.measuredOn),
+    check("vehicle_measurements_percent_check", sql`${t.percent} between 0 and 100`),
+  ]
+)
+
+/** Trabalho delegado a alguém da equipe. */
+export const shopTasks = pgTable(
+  "shop_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    vehicleId: uuid("vehicle_id").references(() => shopVehicles.id, { onDelete: "set null" }),
+    assigneeId: text("assignee_id").references(() => user.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    status: taskStatus("status").notNull().default("todo"),
+    dueOn: date("due_on"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("shop_tasks_shop_idx").on(t.shopId, t.status), index("shop_tasks_assignee_idx").on(t.assigneeId)]
+)
+
+export const shopEquipment = pgTable(
+  "shop_equipment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    serial: text("serial"),
+    nextMaintenanceOn: date("next_maintenance_on"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("shop_equipment_shop_idx").on(t.shopId)]
+)
+
+/** Histórico do equipamento: a saúde atual é a do registro mais recente que a informou. */
+export const equipmentLogs = pgTable(
+  "equipment_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    equipmentId: uuid("equipment_id")
+      .notNull()
+      .references(() => shopEquipment.id, { onDelete: "cascade" }),
+    health: integer("health"),
+    note: text("note").notNull().default(""),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("equipment_logs_equipment_idx").on(t.equipmentId, t.createdAt),
+    check("equipment_logs_health_check", sql`${t.health} between 0 and 100`),
+  ]
+)
+
+/** Links de uso único para entrar na equipe ou receber um veículo na própria conta. */
+export const shopInvites = pgTable(
+  "shop_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    kind: inviteKind("kind").notNull(),
+    vehicleId: uuid("vehicle_id").references(() => shopVehicles.id, { onDelete: "cascade" }),
+    specialties: text("specialties").array().notNull().default([]),
+    /** SHA-256 do código do link: quem ler o banco não consegue usar os convites. */
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [check("shop_invites_vehicle_check", sql`(${t.kind} = 'customer') = (${t.vehicleId} is not null)`)]
+)
+
 export const shopsRelations = relations(shops, ({ many }) => ({
   specialties: many(shopSpecialties),
   members: many(shopMembers),
@@ -214,6 +350,7 @@ export const shopsRelations = relations(shops, ({ many }) => ({
 
 export const shopMembersRelations = relations(shopMembers, ({ one }) => ({
   shop: one(shops, { fields: [shopMembers.shopId], references: [shops.id] }),
+  user: one(user, { fields: [shopMembers.userId], references: [user.id] }),
 }))
 
 export const shopSpecialtiesRelations = relations(shopSpecialties, ({ one }) => ({
@@ -227,4 +364,29 @@ export const catalogItemsRelations = relations(catalogItems, ({ one, many }) => 
 
 export const catalogMediaRelations = relations(catalogMedia, ({ one }) => ({
   item: one(catalogItems, { fields: [catalogMedia.itemId], references: [catalogItems.id] }),
+}))
+
+export const shopVehiclesRelations = relations(shopVehicles, ({ one, many }) => ({
+  shop: one(shops, { fields: [shopVehicles.shopId], references: [shops.id] }),
+  customer: one(user, { fields: [shopVehicles.customerUserId], references: [user.id] }),
+  measurements: many(vehicleMeasurements),
+  tasks: many(shopTasks),
+}))
+
+export const vehicleMeasurementsRelations = relations(vehicleMeasurements, ({ one }) => ({
+  vehicle: one(shopVehicles, { fields: [vehicleMeasurements.vehicleId], references: [shopVehicles.id] }),
+}))
+
+export const shopTasksRelations = relations(shopTasks, ({ one }) => ({
+  vehicle: one(shopVehicles, { fields: [shopTasks.vehicleId], references: [shopVehicles.id] }),
+  assignee: one(user, { fields: [shopTasks.assigneeId], references: [user.id] }),
+}))
+
+export const shopEquipmentRelations = relations(shopEquipment, ({ many }) => ({
+  logs: many(equipmentLogs),
+}))
+
+export const equipmentLogsRelations = relations(equipmentLogs, ({ one }) => ({
+  equipment: one(shopEquipment, { fields: [equipmentLogs.equipmentId], references: [shopEquipment.id] }),
+  author: one(user, { fields: [equipmentLogs.createdBy], references: [user.id] }),
 }))

@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { getCurrentUser } from "@/lib/auth"
 import { isDatabaseConfigured } from "@/lib/db"
-import { listOwnedShops } from "@/lib/shops/queries"
+import { getI18n } from "@/lib/i18n/server"
+import { listMyShops } from "@/lib/shops/queries"
 
 export const metadata: Metadata = { title: "Minha loja | AutoGest" }
 
@@ -16,7 +17,8 @@ export default async function MyShopsPage() {
   if (!isDatabaseConfigured()) return <ShopsUnavailable />
   const user = await getCurrentUser()
   if (!user) redirect("/entrar?next=/minha-loja")
-  const shops = await listOwnedShops(user.id)
+  const { t } = await getI18n()
+  const shops = await listMyShops(user.id)
 
   if (shops.length === 0) {
     return (
@@ -25,14 +27,14 @@ export default async function MyShopsPage() {
           <EmptyMedia variant="icon">
             <Store />
           </EmptyMedia>
-          <EmptyTitle>Coloque sua loja no mapa</EmptyTitle>
+          <EmptyTitle>{t("Coloque sua loja no mapa")}</EmptyTitle>
           <EmptyDescription>
-            Cadastre a empresa pelo CNPJ, monte o catálogo com fotos e vídeos e apareça para quem procura seus serviços.
+            {t("Cadastre a empresa pelo CNPJ, monte o catálogo com fotos e vídeos e apareça para quem procura seus serviços.")}
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button asChild size="lg">
-            <Link href="/minha-loja/nova">Cadastrar minha loja</Link>
+            <Link href="/minha-loja/nova">{t("Cadastrar minha loja")}</Link>
           </Button>
         </EmptyContent>
       </Empty>
@@ -42,11 +44,11 @@ export default async function MyShopsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-foreground">Minhas lojas</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t("Minhas lojas")}</h1>
         <Button asChild variant="outline">
           <Link href="/minha-loja/nova">
             <Plus />
-            Outra loja
+            {t("Outra loja")}
           </Link>
         </Button>
       </div>
@@ -63,7 +65,11 @@ export default async function MyShopsPage() {
                   {shop.city} - {shop.state}
                 </span>
               </span>
-              <Badge variant={shop.published ? "default" : "secondary"}>{shop.published ? "No mapa" : "Rascunho"}</Badge>
+              {shop.role === "operator" ? (
+                <Badge variant="secondary">{t("Operador")}</Badge>
+              ) : (
+                <Badge variant={shop.published ? "default" : "secondary"}>{shop.published ? t("No mapa") : t("Rascunho")}</Badge>
+              )}
             </Link>
           </li>
         ))}

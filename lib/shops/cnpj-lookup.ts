@@ -1,4 +1,5 @@
 import "server-only"
+import { msg } from "@/lib/i18n/translator"
 import { isValidCnpj, normalizeCnpj } from "./cnpj"
 
 export interface Company {
@@ -82,10 +83,9 @@ export async function lookupCompany(value: string): Promise<CompanyLookup> {
 }
 
 export const lookupMessages = {
-  invalid: "CNPJ inválido. Confira os números digitados.",
-  "not-found": "Este CNPJ não foi encontrado na base da Receita Federal.",
-  unavailable: "A consulta à Receita Federal está fora do ar. Tente de novo em alguns minutos.",
+  invalid: msg("CNPJ inválido. Confira os números digitados."),
+  "not-found": msg("Este CNPJ não foi encontrado na base da Receita Federal."),
+  unavailable: msg("A consulta à Receita Federal está fora do ar. Tente de novo em alguns minutos."),
 } as const
 
-export const inactiveMessage = (status: string) =>
-  `Este CNPJ está com situação "${status || "desconhecida"}" na Receita Federal. Só empresas ativas podem ter loja.`
+export const inactiveMessage = msg("Só empresas com situação ativa na Receita Federal podem ter loja.")

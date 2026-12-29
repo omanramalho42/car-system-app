@@ -1,5 +1,6 @@
 import "server-only"
-import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm"
+import { cache } from "react"
+import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm"
 import { getDb } from "@/lib/db"
 import { catalogItems, catalogMedia, shopMembers, shops } from "@/lib/db/schema"
 import { matchSpecialties } from "./specialties"
@@ -115,32 +116,46 @@ export function getPublicShop(slug: string) {
   })
 }
 
+const isUuid = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+
+export interface ShopAccess {
+  shop: typeof shops.$inferSelect
+  role: "owner" | "operator"
+}
+
+/** Acesso de dono ou operador. Nulo para quem não é da equipe. */
+export const getShopAccess = cache(async (shopId: string, userId: string): Promise<ShopAccess | null> => {
+  if (!isUuid(shopId)) return null
+  const member = await getDb().query.shopMembers.findFirst({
+    where: and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, userId)),
+    with: { shop: true },
+  })
+  return member ? { shop: member.shop, role: member.role } : null
+})
+
 /** Só devolve a loja para quem é dono dela. */
 export async function getOwnedShop(shopId: string, userId: string) {
-  if (!/^[0-9a-f-]{36}$/i.test(shopId)) return undefined
-  const db = getDb()
-  const membership = await db.query.shopMembers.findFirst({
-    where: and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, userId), eq(shopMembers.role, "owner")),
-  })
-  if (!membership) return undefined
-  return db.query.shops.findFirst({ where: eq(shops.id, shopId), with: withCatalog() })
+  const access = await getShopAccess(shopId, userId)
+  if (access?.role !== "owner") return undefined
+  return getDb().query.shops.findFirst({ where: eq(shops.id, shopId), with: withCatalog() })
 }
 
 export type ShopWithCatalog = NonNullable<Awaited<ReturnType<typeof getOwnedShop>>>
 export type CatalogItem = ShopWithCatalog["items"][number]
 
-export function listOwnedShops(userId: string) {
+/** Lojas em que a pessoa trabalha, como dona ou operadora. */
+export function listMyShops(userId: string) {
   return getDb()
-    .select({ id: shops.id, name: shops.name, city: shops.city, state: shops.state, published: shops.published })
-    .from(shops)
-    .where(
-      inArray(
-        shops.id,
-        getDb()
-          .select({ id: shopMembers.shopId })
-          .from(shopMembers)
-          .where(and(eq(shopMembers.userId, userId), eq(shopMembers.role, "owner")))
-      )
-    )
+    .select({
+      id: shops.id,
+      name: shops.name,
+      city: shops.city,
+      state: shops.state,
+      published: shops.published,
+      role: shopMembers.role,
+    })
+    .from(shopMembers)
+    .innerJoin(shops, eq(shops.id, shopMembers.shopId))
+    .where(eq(shopMembers.userId, userId))
     .orderBy(asc(shops.name))
 }
