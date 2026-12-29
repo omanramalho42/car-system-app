@@ -1,4 +1,6 @@
 import { averageConsumption } from "@/lib/fuel"
+import { getMileageReminders, reminderText } from "@/lib/mileage"
+import { getVehicleInsights } from "@/lib/vehicle-insights"
 import { manualKey } from "@/lib/manual/manager"
 import { searchManual } from "@/lib/manual/search"
 import { readManual } from "@/lib/manual/storage"
@@ -31,6 +33,16 @@ export function readRecords(key: string) {
   }
 }
 
+/** Ficha do modelo e situação das revisões neste carro. */
+export function readInsights(key: string) {
+  const v = findVehicle(key)
+  if (!v) return null
+  return {
+    insights: getVehicleInsights(v),
+    reminders: getMileageReminders(v).map((r) => ({ id: r.insight.id, status: r.status, situation: reminderText(r) })),
+  }
+}
+
 export interface ManualHit {
   page: number
   snippet: string
@@ -59,6 +71,10 @@ export function applyAction(name: ActionName, input: ActionInput) {
   if (name === "save_fuel") vehicleStore.addFuelRecord(...id, data as Omit<ActionInput<"save_fuel">, "vehicle">)
   else if (name === "save_expense") vehicleStore.addInvoice(...id, data as Omit<ActionInput<"save_expense">, "vehicle">)
   else if (name === "create_alert") vehicleStore.addAlert(...id, data as Omit<ActionInput<"create_alert">, "vehicle">)
-  else vehicleStore.addNote(...id, data as Omit<ActionInput<"save_note">, "vehicle">)
+  else if (name === "save_odometer") vehicleStore.setOdometer(...id, (input as ActionInput<"save_odometer">).odometer)
+  else if (name === "save_service") {
+    const { item, lastKm, lastDate } = input as ActionInput<"save_service">
+    vehicleStore.updateService(...id, item, { lastKm, lastDate })
+  } else vehicleStore.addNote(...id, data as Omit<ActionInput<"save_note">, "vehicle">)
   return true
 }

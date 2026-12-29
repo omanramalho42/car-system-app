@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { MapPin, Mic, Paperclip, Phone, RotateCcw, Send, Square, Volume2, VolumeX, X } from "lucide-react"
 import { Mascot, type MascotMood } from "@/components/mascot/mascot"
 import { Button } from "@/components/ui/button"
+import { InsightList } from "@/components/vehicle-insights/model-sheet"
 import { ActionCard } from "./action-card"
 import { Input } from "@/components/ui/input"
 import { ACCEPTED_FILES } from "@/lib/assistant/attachments"
@@ -26,12 +27,14 @@ const MAX_FILES = 4
 const suggestions: Record<"on" | "local", { label: string; command?: string }[]> = {
   on: [
     { label: msg("Ouvi um barulho no carro") },
+    { label: msg("Problemas comuns do meu carro") },
     { label: msg("Quando devo trocar o óleo?") },
     { label: msg("Quanto gastei este mês?") },
     { label: msg("Lava-jato perto de mim") },
   ],
   local: [
     { label: msg("Registrar abastecimento"), command: "abasteci" },
+    { label: msg("Problemas comuns do meu carro"), command: "problemas" },
     { label: msg("Meus alertas"), command: "meus alertas" },
     { label: msg("Resumo dos gastos"), command: "resumo" },
     { label: msg("Lava-jato perto de mim"), command: "lava-jato" },
@@ -341,7 +344,7 @@ function Bubble({ children, own, error }: { children: React.ReactNode; own?: boo
 
 function Message({ message, children }: { message: ChatMessage; children?: React.ReactNode }) {
   const { t } = useI18n()
-  const { text, files, places, manual, role, error } = message
+  const { text, files, places, insights, manual, role, error } = message
   return (
     <>
       {(text || files?.length) && (
@@ -365,6 +368,11 @@ function Message({ message, children }: { message: ChatMessage; children?: React
             </li>
           ))}
         </ul>
+      )}
+      {insights && (
+        <div className="rounded-xl border border-border bg-card p-3">
+          <InsightList items={insights} />
+        </div>
       )}
       {places && <Places {...places} />}
     </>

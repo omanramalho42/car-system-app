@@ -8,8 +8,10 @@ import { usePersonalVehicles, vehicleStore } from "@/lib/vehicle-store"
 import { AttachmentFailure, toContentBlock, type AttachmentError } from "./attachments"
 import { fold, parseLocal } from "./local"
 import { findPlaces, placeLabels, type Place, type PlacesError } from "./places"
-import { currentOdometer, getReminders, vehicleName } from "./reminders"
-import { applyAction, findVehicle, lookUpManual, readRecords, type ActionInput, type ManualHit } from "./run-tools"
+import { currentOdometer } from "@/lib/mileage"
+import type { VehicleInsight } from "@/lib/vehicle-insights"
+import { getReminders, vehicleName } from "./reminders"
+import { applyAction, findVehicle, lookUpManual, readInsights, readRecords, type ActionInput, type ManualHit } from "./run-tools"
 import { isAction, toolSchemas, type ActionName, type QueryName } from "./tools"
 
 export interface PendingAction {
@@ -26,6 +28,7 @@ export interface ChatMessage {
   action?: PendingAction
   places?: { label: string; items: Place[] }
   manual?: { vehicle: string; query: string; hits: ManualHit[] }
+  insights?: VehicleInsight[]
   error?: boolean
 }
 
@@ -87,6 +90,7 @@ function buildContext() {
   const vehicles = vehicleStore.getSnapshot().map((v) => ({
     chave: manualKey(v),
     nome: vehicleName(v),
+    versao: v.version,
     quilometragem: currentOdometer(v),
     alertasPendentes: v.alerts
       .filter((a) => !a.completed)
@@ -181,6 +185,12 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
     switch (name as QueryName) {
       case "get_vehicle_records":
         return { content: JSON.stringify(readRecords(data.vehicle)) }
+      case "get_model_insights": {
+        const found = readInsights(data.vehicle)!
+        if (!found.insights.length) return { content: "Este modelo ainda não foi pesquisado. Isso não quer dizer que ele não tenha problemas." }
+        add({ role: "assistant", text: "", insights: found.insights })
+        return { content: JSON.stringify(found) }
+      }
       case "search_manual": {
         const found = await lookUpManual(data.vehicle, data.query)
         if (!found) return { content: "O manual deste veículo não está guardado no aparelho. A pessoa pode baixar ou enviar o PDF na aba Manual." }
@@ -277,7 +287,7 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
       return say(t("Para ler fotos e comprovantes, preciso da inteligência artificial ligada. Por enquanto, me diga os valores e eu registro."))
     }
     const intent = parseLocal(text)
-    const needsVehicle = intent.type === "action" || intent.type === "summary" || intent.type === "manual"
+    const needsVehicle = intent.type !== "places" && intent.type !== "help" && intent.type !== "alerts"
     if (needsVehicle && vehicleStore.getSnapshot().length === 0) {
       return say(t("Você ainda não tem um carro salvo. Escolha o seu na tela Explorar e volte aqui."))
     }
@@ -308,6 +318,15 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
         return say(t("Encontrei no manual, na página {page}.", { page: found.hits[0].page }), {
           manual: { vehicle, query: intent.query, hits: found.hits },
         })
+      }
+      case "insights": {
+        const vehicle = guessVehicle(text)
+        if (!vehicle) return say(t("De qual carro? Escreva o modelo junto, ou abra a tela dele e pergunte de novo."))
+        const { insights } = readInsights(vehicle)!
+        if (!insights.length) {
+          return say(t("Esse modelo ainda não foi pesquisado. Isso não quer dizer que ele não tenha problemas."))
+        }
+        return say(t("Isto é o que já pesquisamos sobre o seu modelo. Relato de dono não é defeito confirmado."), { insights })
       }
       case "alerts": {
         const reminders = getReminders(vehicleStore.getSnapshot(), i18n)

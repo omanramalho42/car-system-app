@@ -27,41 +27,45 @@ import {
 } from "@/components/ui/collapsible"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
+import { fuelLabels, fuels } from "@/lib/catalog/specs"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useI18n } from "@/lib/i18n"
-import { vehicleTypeLabel, vehicleTypes } from "@/lib/vehicle-types"
 
 export interface FiltersState {
   search: string
   year: string
-  vehicleType: string
+  fuel: string
   selectedMakes: string[]
 }
 
 const popularMakes = [
-  "TOYOTA",
-  "HONDA",
-  "FORD",
-  "CHEVROLET",
+  "Fiat",
+  "Volkswagen",
+  "Chevrolet",
+  "Hyundai",
+  "Toyota",
+  "Jeep",
+  "Honda",
+  "Renault",
+  "Nissan",
+  "Ford",
+  "BYD",
+  "Caoa Chery",
+  "Mitsubishi",
+  "Citroën",
+  "Peugeot",
+  "GWM",
+  "RAM",
+  "Kia",
   "BMW",
-  "MERCEDES-BENZ",
-  "AUDI",
-  "VOLKSWAGEN",
-  "NISSAN",
-  "HYUNDAI",
-  "KIA",
-  "MAZDA",
-  "SUBARU",
-  "JEEP",
-  "TESLA",
-  "PORSCHE",
-  "VOLVO",
-  "LEXUS",
-  "FERRARI",
-  "LAMBORGHINI",
+  "Mercedes-Benz",
+  "Audi",
+  "Volvo",
+  "Land Rover",
 ]
 
-const yearOptions = Array.from({ length: 30 }, (_, i) => String(2026 - i))
+const NEWEST_YEAR = new Date().getFullYear() + 1
+const yearOptions = Array.from({ length: NEWEST_YEAR - 1984 }, (_, i) => String(NEWEST_YEAR - i))
 
 interface VehicleFiltersProps {
   filters: FiltersState
@@ -72,16 +76,26 @@ interface VehicleFiltersProps {
 function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFiltersProps) {
   const { t } = useI18n()
   const [makesOpen, setMakesOpen] = useState(true)
-  const [typeOpen, setTypeOpen] = useState(true)
+  const [allMakes, setAllMakes] = useState<string[]>([])
+  const [fuelOpen, setFuelOpen] = useState(true)
   const [yearOpen, setYearOpen] = useState(true)
+
+  useEffect(() => {
+    fetch("/api/vehicles/makes")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((makes: { name: string }[]) => setAllMakes(makes.map((m) => m.name)))
+      .catch(() => {})
+  }, [])
+
+  const makeOptions = [...popularMakes, ...allMakes.filter((make) => !popularMakes.includes(make))]
 
   const activeFilterCount =
     (filters.year ? 1 : 0) +
-    (filters.vehicleType ? 1 : 0) +
+    (filters.fuel ? 1 : 0) +
     filters.selectedMakes.length
 
   const clearAll = () => {
-    onFiltersChange({ search: "", year: "", vehicleType: "", selectedMakes: [] })
+    onFiltersChange({ search: "", year: "", fuel: "", selectedMakes: [] })
   }
 
   const toggleMake = (make: string) => {
@@ -144,12 +158,12 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
         </CollapsibleContent>
       </Collapsible>
 
-      <Collapsible open={typeOpen} onOpenChange={setTypeOpen}>
+      <Collapsible open={fuelOpen} onOpenChange={setFuelOpen}>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-1">
           <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            {t("Tipo de Veículo")}
+            {t("Combustível")}
           </span>
-          {typeOpen ? (
+          {fuelOpen ? (
             <ChevronUp className="h-4 w-4 text-muted-foreground" />
           ) : (
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -157,19 +171,19 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">
           <Select
-            value={filters.vehicleType}
+            value={filters.fuel}
             onValueChange={(value) =>
-              onFiltersChange({ ...filters, vehicleType: value === "all" ? "" : value })
+              onFiltersChange({ ...filters, fuel: value === "all" ? "" : value })
             }
           >
             <SelectTrigger className="bg-input text-foreground">
-              <SelectValue placeholder={t("Todos os tipos")} />
+              <SelectValue placeholder={t("Todos os combustíveis")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t("Todos os tipos")}</SelectItem>
-              {vehicleTypes.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {t(vehicleTypeLabel(type))}
+              <SelectItem value="all">{t("Todos os combustíveis")}</SelectItem>
+              {fuels.map((fuel) => (
+                <SelectItem key={fuel} value={fuel}>
+                  {t(fuelLabels[fuel])}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -191,7 +205,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
         <CollapsibleContent className="pt-3">
           <ScrollArea className="h-64">
             <div className="flex flex-col gap-2">
-              {popularMakes.map((make) => (
+              {makeOptions.map((make) => (
                 <div key={make} className="flex items-center gap-2">
                   <Checkbox
                     id={`make-${make}`}
@@ -213,7 +227,7 @@ function FilterContent({ filters, onFiltersChange, resultCount }: VehicleFilters
 
       <div className="rounded-lg bg-secondary p-3 text-center">
         <p className="text-sm text-muted-foreground">
-          {t("{count} veículos encontrados", { count: resultCount })}
+          {t("{count} modelos encontrados", { count: resultCount })}
         </p>
       </div>
     </div>
@@ -242,10 +256,10 @@ export function VehicleFilters({ filters, onFiltersChange, resultCount }: Vehicl
             <Button variant="outline" size="sm" className="gap-2">
               <SlidersHorizontal className="h-4 w-4" />
               {t("Filtros")}
-              {(filters.year || filters.vehicleType || filters.selectedMakes.length > 0) && (
+              {(filters.year || filters.fuel || filters.selectedMakes.length > 0) && (
                 <Badge variant="secondary" className="bg-primary text-primary-foreground">
                   {(filters.year ? 1 : 0) +
-                    (filters.vehicleType ? 1 : 0) +
+                    (filters.fuel ? 1 : 0) +
                     filters.selectedMakes.length}
                 </Badge>
               )}

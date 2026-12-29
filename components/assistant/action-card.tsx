@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
-import { Bell, Check, FileText, Fuel, StickyNote } from "lucide-react"
+import { Bell, Check, FileText, Fuel, Gauge, StickyNote, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,12 +13,14 @@ import type { ActionInput } from "@/lib/assistant/run-tools"
 import { actionSchemas, type ActionName } from "@/lib/assistant/tools"
 import type { PendingAction } from "@/lib/assistant/use-assistant"
 import type { PersonalVehicle } from "@/lib/vehicle-store"
+import { getVehicleInsights } from "@/lib/vehicle-insights"
 import { cn } from "@/lib/utils"
 
 interface Field {
   name: string
   label: string
-  type: "text" | "number" | "date" | "textarea" | "select"
+  /** "service" lista as revisões da ficha do veículo escolhido. */
+  type: "text" | "number" | "date" | "textarea" | "select" | "service"
   options?: Record<string, string>
   optional?: boolean
   wide?: boolean
@@ -88,6 +90,20 @@ const cards: Record<ActionName, { title: string; icon: typeof Fuel; fields: Fiel
       { name: "description", label: msg("Detalhes (opcional)"), type: "textarea", optional: true, wide: true },
     ],
   },
+  save_odometer: {
+    title: msg("Quilometragem"),
+    icon: Gauge,
+    fields: [{ name: "odometer", label: msg("Quilometragem atual"), type: "number", wide: true }],
+  },
+  save_service: {
+    title: msg("Revisão feita"),
+    icon: Wrench,
+    fields: [
+      { name: "item", label: msg("Serviço"), type: "service", wide: true },
+      { name: "lastKm", label: msg("Quilometragem"), type: "number" },
+      { name: "lastDate", label: msg("Data"), type: "date" },
+    ],
+  },
   save_note: {
     title: msg("Anotação"),
     icon: StickyNote,
@@ -129,6 +145,13 @@ export function ActionCard({
       </div>
     )
   }
+
+  const vehicle = vehicles.find((v) => manualKey(v) === values.vehicle)
+  const services = vehicle ? getVehicleInsights(vehicle).filter((i) => i.kind === "maintenance") : []
+  const optionsOf = (field: Field): [string, string][] =>
+    field.type === "service"
+      ? services.map((s) => [s.id, s.title])
+      : Object.entries(field.options!).map(([value, label]) => [value, t(label)])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -178,11 +201,11 @@ export function ActionCard({
               <Label htmlFor={props.id} className="text-xs text-muted-foreground">{t(field.label)}</Label>
               {field.type === "textarea" ? (
                 <Textarea {...props} className="min-h-14 bg-input" />
-              ) : field.type === "select" ? (
+              ) : field.type === "select" || field.type === "service" ? (
                 <select {...props} className={selectClass}>
                   <option value="" disabled>{t("Escolha")}</option>
-                  {Object.entries(field.options!).map(([value, label]) => (
-                    <option key={value} value={value}>{t(label)}</option>
+                  {optionsOf(field).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
                   ))}
                 </select>
               ) : (

@@ -14,7 +14,7 @@ const messagesDir = join(root, "lib/i18n/messages")
 const SOURCE_LOCALE = "pt-BR"
 const TEXT_ATTRIBUTES = new Set(["aria-label", "placeholder", "title", "alt", "label"])
 // Nomes próprios, iguais em qualquer idioma.
-const BRANDS = new Set(["AutoGest", "NHTSA vPIC API", "Next.js", "React"])
+const BRANDS = new Set(["AutoGest", "FIPE", "Next.js", "React"])
 
 /** @type {Map<string, string>} */
 const used = new Map()
