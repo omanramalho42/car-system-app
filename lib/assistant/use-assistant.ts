@@ -142,8 +142,8 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
     [add, onReply]
   )
 
-  const showPlaces = async (kind: Parameters<typeof findPlaces>[0], city?: string) => {
-    const result = await findPlaces(kind, city)
+  const showPlaces = async (kind: Parameters<typeof findPlaces>[0], city?: string, specialty?: string) => {
+    const result = await findPlaces(kind, city, specialty)
     if ("places" in result && result.places.length) {
       add({ role: "assistant", text: "", places: { label: t(placeLabels[kind]), items: result.places } })
     }
@@ -188,7 +188,7 @@ export function useAssistant({ onReply }: { onReply: (text: string) => void }) {
         return { content: JSON.stringify({ manual: found.title, paginas: found.hits.map(({ page, text }) => ({ page, text })) }) }
       }
       case "find_places": {
-        const result = await showPlaces(data.kind as Parameters<typeof findPlaces>[0], data.city)
+        const result = await showPlaces(data.kind as Parameters<typeof findPlaces>[0], data.city, data.specialty)
         if ("error" in result) return { content: t(placesErrors[result.error]), is_error: true }
         return { content: result.places.length ? JSON.stringify(result.places) : "Nenhum lugar encontrado no OpenStreetMap nessa região." }
       }

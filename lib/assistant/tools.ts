@@ -1,4 +1,5 @@
 import { z } from "zod/v4"
+import { specialties } from "@/lib/shops/specialties"
 
 /**
  * Ferramentas do assistente. O servidor as descreve para a IA; quem executa é o navegador,
@@ -61,6 +62,10 @@ export const querySchemas = {
   }),
   find_places: z.object({
     kind: z.enum(placeKinds),
+    specialty: z
+      .enum(specialties.map((s) => s.id) as [string, ...string[]])
+      .optional()
+      .describe("Serviço específico, para achar lojas do AutoGest que o oferecem. Use com kind mechanic se não houver outro melhor"),
     city: z.string().optional().describe("Cidade ou bairro. Omita para usar a localização do aparelho"),
   }),
 }
@@ -80,7 +85,7 @@ const descriptions: Record<ActionName | QueryName, string> = {
   search_manual:
     "Busca no manual do proprietário guardado no aparelho e devolve o texto das páginas encontradas. Use antes de afirmar especificações como óleo, pressão, fluidos, fusíveis e intervalos de revisão.",
   find_places:
-    "Procura lugares próximos no OpenStreetMap: dealership (concessionárias e lojas de carros), car_wash (lava-jatos), mechanic (oficinas), tires (pneus), parts (autopeças), fuel (postos), charging (recarga elétrica). O resultado também aparece para o usuário em cartões.",
+    "Procura lugares próximos nas lojas cadastradas no AutoGest (com CNPJ validado, listadas primeiro) e no OpenStreetMap: dealership (concessionárias e lojas de carros), car_wash (lava-jatos), mechanic (oficinas), tires (pneus), parts (autopeças), fuel (postos), charging (recarga elétrica). O resultado também aparece para o usuário em cartões.",
 }
 
 export const toolSchemas = { ...querySchemas, ...actionSchemas }

@@ -12,6 +12,8 @@ export interface Place {
   phone?: string
   website?: string
   openingHours?: string
+  /** Loja cadastrada no app. */
+  shopSlug?: string
 }
 
 export const placeLabels: Record<PlaceKind, string> = {
@@ -35,9 +37,11 @@ function currentPosition() {
 
 export async function findPlaces(
   kind: PlaceKind,
-  city?: string
+  city?: string,
+  specialty?: string
 ): Promise<{ places: Place[] } | { error: PlacesError }> {
   const params = new URLSearchParams({ kind })
+  if (specialty) params.set("specialty", specialty)
   if (city) {
     params.set("city", city)
   } else {

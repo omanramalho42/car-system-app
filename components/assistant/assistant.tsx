@@ -399,6 +399,9 @@ function Places({ label, items }: { label: string; items: Place[] }) {
                   <Phone className="h-3 w-3" /> {t("Ligar")}
                 </a>
               )}
+              {place.shopSlug && (
+                <Link href={`/lojas/${place.shopSlug}`} className="py-1 font-semibold hover:underline">{t("Ver loja no AutoGest")}</Link>
+              )}
               {place.website && (
                 <a href={place.website} target="_blank" rel="noreferrer" className="py-1 hover:underline">{t("Site")}</a>
               )}

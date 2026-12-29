@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server"
+import { isDatabaseConfigured } from "@/lib/db"
+import { searchShops } from "@/lib/shops/queries"
+import { isSpecialty } from "@/lib/shops/specialties"
 import type { Place } from "@/lib/assistant/places"
 import { placeKinds, type PlaceKind } from "@/lib/assistant/tools"
 
@@ -12,6 +15,32 @@ const tags: Record<PlaceKind, string> = {
   parts: "[shop=car_parts]",
   fuel: "[amenity=fuel]",
   charging: "[amenity=charging_station]",
+}
+
+const shopSpecialty: Partial<Record<PlaceKind, string>> = {
+  car_wash: "lava-jato",
+  mechanic: "mecanica",
+  tires: "pneus",
+}
+
+/** Lojas cadastradas no app. Uma falha no banco não impede a busca no mapa. */
+async function findShops(specialty: string | undefined, lat: number, lng: number): Promise<Place[]> {
+  if (!specialty || !isDatabaseConfigured()) return []
+  try {
+    const shops = await searchShops({ specialty, near: { lat, lng, radiusKm: 30 } })
+    return shops.slice(0, 5).map((shop) => ({
+      id: shop.id,
+      name: shop.name,
+      address: [shop.district, shop.city].filter(Boolean).join(" - "),
+      distanceKm: Math.round(Number(shop.distanceKm) * 10) / 10,
+      lat: Number(shop.lat),
+      lon: Number(shop.lng),
+      shopSlug: shop.slug,
+    }))
+  } catch (error) {
+    console.error("Assistente: falha ao buscar lojas", error instanceof Error ? error.message : error)
+    return []
+  }
 }
 
 interface NominatimResult {
@@ -88,8 +117,11 @@ export async function GET(request: Request) {
           .join(","),
       })
     }
-    let results = await search(5)
-    if (results.length < 5) results = await search(20)
+    const requested = params.get("specialty") ?? ""
+    const [shops, results] = await Promise.all([
+      findShops(isSpecialty(requested) ? requested : shopSpecialty[kind], lat, lon),
+      search(5).then((near) => (near.length < 5 ? search(20) : near)),
+    ])
 
     const found = results
       .map((r) => ({
@@ -109,7 +141,7 @@ export async function GET(request: Request) {
     const places: Place[] = found
       .filter((p, i) => found.findIndex((q) => q.name === p.name && q.address === p.address) === i)
       .slice(0, 8)
-    return NextResponse.json({ places })
+    return NextResponse.json({ places: [...shops, ...places] })
   } catch (error) {
     console.error("Assistente: falha ao buscar lugares", error instanceof Error ? error.message : error)
     return NextResponse.json({ error: "unavailable" }, { status: 502 })
