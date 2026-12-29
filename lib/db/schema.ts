@@ -324,3 +324,155 @@ export const quotesRelations = relations(quotes, ({ one, many }) => ({
 export const quoteItemsRelations = relations(quoteItems, ({ one }) => ({
   quote: one(quotes, { fields: [quoteItems.quoteId], references: [quotes.id] }),
 }))
+
+/* Avaliações: só avalia uma loja quem fez um serviço nela. */
+
+/** Serviço concluído. É o que dá direito a uma avaliação, venha de um orçamento ou de um registro da loja. */
+export const serviceVisits = pgTable(
+  "service_visits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    /** Nulo até o cliente abrir o link enviado pela loja e avaliar com a conta dele. */
+    customerId: text("customer_id").references(() => user.id, { onDelete: "set null" }),
+    /** Segredo do link /avaliar/<token>. Quem tem o link e entra primeiro fica com a visita. */
+    claimToken: uuid("claim_token").notNull().unique().defaultRandom(),
+    /** Orçamento aprovado que virou este serviço. Nulo quando a loja registrou o serviço direto no painel. */
+    quoteId: uuid("quote_id")
+      .unique()
+      .references(() => quotes.id, { onDelete: "set null" }),
+    /** Nulos quando o serviço não é de um tipo padronizado. */
+    specialty: text("specialty"),
+    serviceType: text("service_type"),
+    title: text("title").notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("service_visits_shop_idx").on(t.shopId, t.createdAt),
+    index("service_visits_customer_idx").on(t.customerId),
+  ]
+)
+
+export const shopReviews = pgTable(
+  "shop_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    visitId: uuid("visit_id")
+      .notNull()
+      .unique()
+      .references(() => serviceVisits.id, { onDelete: "cascade" }),
+    /** Repetida da visita para calcular a nota sem outra junção. */
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    body: text("body").notNull(),
+    /** O valor final foi o combinado? Nulo quando a pessoa prefere não dizer. */
+    priceAsAgreed: boolean("price_as_agreed"),
+    /** Idioma do app de quem escreveu, para uma tradução futura. */
+    locale: text("locale").notNull(),
+    reply: text("reply"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("shop_reviews_shop_idx").on(t.shopId, t.createdAt),
+    check("shop_reviews_rating_check", sql`${t.rating} between 1 and 5`),
+  ]
+)
+
+/* Comunidade */
+
+export const communityPosts = pgTable(
+  "community_posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Um id de lib/community/topics.ts. */
+    topic: text("topic").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    makeName: text("make_name"),
+    modelName: text("model_name"),
+    year: integer("year"),
+    mileageKm: integer("mileage_km"),
+    shopId: uuid("shop_id").references(() => shops.id, { onDelete: "set null" }),
+    locale: text("locale").notNull(),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+  },
+  (t) => [index("community_posts_created_idx").on(t.createdAt), index("community_posts_author_idx").on(t.authorId)]
+)
+
+export const communityComments = pgTable(
+  "community_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => communityPosts.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    locale: text("locale").notNull(),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("community_comments_post_idx").on(t.postId, t.createdAt),
+    index("community_comments_author_idx").on(t.authorId),
+  ]
+)
+
+/** "Aconteceu comigo também" nos problemas, "Útil" nos demais assuntos. */
+export const communityReactions = pgTable(
+  "community_reactions",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => communityPosts.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.userId] })]
+)
+
+export const reportTarget = pgEnum("report_target", ["post", "comment", "review"])
+
+export const contentReports = pgTable(
+  "content_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    target: reportTarget("target").notNull(),
+    targetId: uuid("target_id").notNull(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    createdAt: createdAt(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("content_reports_once_idx").on(t.target, t.targetId, t.reporterId)]
+)
+
+/** Quem pode esconder conteúdo denunciado. A inclusão é feita direto no banco. */
+export const moderators = pgTable("moderators", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+})

@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth"
 import { isDatabaseConfigured } from "@/lib/db"
 import { getI18n } from "@/lib/i18n/server"
 import { getCustomerQuote } from "@/lib/quotes/queries"
+import { getQuoteVisit } from "@/lib/reviews/queries"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
@@ -19,5 +20,5 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   if (!user) redirect(`/entrar?next=/orcamentos/${encodeURIComponent(id)}`)
   const quote = await getCustomerQuote(id, user.id)
   if (!quote) notFound()
-  return <CustomerQuoteView quote={quote} />
+  return <CustomerQuoteView quote={quote} visit={await getQuoteVisit(quote.id)} />
 }

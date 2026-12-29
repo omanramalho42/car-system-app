@@ -15,6 +15,13 @@
       "when": 1798536815770,
       "tag": "0001_orcamentos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798537395505,
+      "tag": "0002_comunidade",
+      "breakpoints": true
     }
   ]
 }

@@ -21,11 +21,13 @@ import { useI18n } from "@/lib/i18n"
 import { answerQuote, cancelQuote, type QuoteResult } from "@/lib/quotes/actions"
 import { formatInstant, isExpired, quoteTotals } from "@/lib/quotes/format"
 import type { CustomerQuote } from "@/lib/quotes/queries"
+import type { QuoteVisit } from "@/lib/reviews/queries"
+import { QuoteCompletion } from "./quote-completion"
 import { QuoteDocument } from "./quote-document"
 import { QuoteStatus } from "./quote-status"
 import { RequestSummary } from "./request-summary"
 
-export function CustomerQuoteView({ quote }: { quote: CustomerQuote }) {
+export function CustomerQuoteView({ quote, visit }: { quote: CustomerQuote; visit: QuoteVisit | null }) {
   const { t, formatCurrency, locale } = useI18n()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -104,13 +106,14 @@ export function CustomerQuoteView({ quote }: { quote: CustomerQuote }) {
       {quote.status === "requested" && (
         <p className="text-foreground">{t("A oficina recebeu seu pedido. O orçamento aparece aqui quando ela enviar.")}</p>
       )}
-      {quote.status === "approved" && quote.answeredAt && (
+      {quote.status === "approved" && !visit && quote.answeredAt && (
         <p className="text-foreground">
           {t("Você aprovou em {date}. Combine com a oficina o dia de levar o carro.", {
             date: formatInstant(quote.answeredAt, locale),
           })}
         </p>
       )}
+      {quote.status === "approved" && <QuoteCompletion quoteId={quote.id} visit={visit} viewer="customer" />}
       {expired && (
         <p className="text-foreground">{t("A validade passou. Peça à oficina para enviar de novo, com o valor atual.")}</p>
       )}

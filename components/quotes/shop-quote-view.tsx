@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { useI18n } from "@/lib/i18n"
 import { formatInstant } from "@/lib/quotes/format"
 import type { ShopQuote, ShopQuoteTemplate } from "@/lib/quotes/queries"
+import type { QuoteVisit } from "@/lib/reviews/queries"
+import { QuoteCompletion } from "./quote-completion"
 import { QuoteDocument } from "./quote-document"
 import { QuoteEditor } from "./quote-editor"
 import { QuoteStatus } from "./quote-status"
@@ -14,10 +16,12 @@ import { RequestSummary } from "./request-summary"
 export function ShopQuoteView({
   shop,
   quote,
+  visit,
   templates,
 }: {
   shop: { id: string; name: string; specialties: string[] }
   quote: ShopQuote
+  visit: QuoteVisit | null
   templates: ShopQuoteTemplate[]
 }) {
   const { t, locale } = useI18n()
@@ -59,6 +63,7 @@ export function ShopQuoteView({
           {t("Aprovado em {date}. O orçamento não pode mais mudar.", { date: formatInstant(quote.answeredAt, locale) })}
         </p>
       )}
+      {quote.status === "approved" && <QuoteCompletion quoteId={quote.id} visit={visit} viewer="shop" />}
       {quote.customerPhone && quote.status !== "cancelled" && (
         <Button variant="outline" className="self-start" onClick={openWhatsApp}>
           <MessageCircle />

@@ -14,6 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { ShopReviewsTab } from "@/components/reviews/shop-reviews-tab"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -30,6 +31,7 @@ import { formatPrice } from "@/lib/shops/format"
 import type { MediaDriver } from "@/lib/shops/media"
 import type { CatalogItem, ShopWithCatalog } from "@/lib/shops/queries"
 import { specialtyLabel } from "@/lib/shops/specialties"
+import type { PendingVisit, Review } from "@/lib/reviews/queries"
 import { ItemDialog } from "./item-dialog"
 import { ShopForm } from "./shop-form"
 
@@ -37,10 +39,14 @@ export function ShopPanel({
   shop,
   driver,
   newQuotes,
+  reviews,
+  visits,
 }: {
   shop: ShopWithCatalog
   driver: MediaDriver
   newQuotes: number
+  reviews: Review[]
+  visits: PendingVisit[]
 }) {
   const [editing, setEditing] = useState<CatalogItem | "new" | null>(null)
   const [deleting, setDeleting] = useState<CatalogItem | null>(null)
@@ -101,6 +107,7 @@ export function ShopPanel({
       <Tabs defaultValue="catalog">
         <TabsList className="mb-6">
           <TabsTrigger value="catalog">Catálogo</TabsTrigger>
+          <TabsTrigger value="reviews">Avaliações</TabsTrigger>
           <TabsTrigger value="data">Dados da loja</TabsTrigger>
         </TabsList>
 
@@ -160,6 +167,15 @@ export function ShopPanel({
               )
             })}
           </ul>
+        </TabsContent>
+
+        <TabsContent value="reviews">
+          <ShopReviewsTab
+            shop={{ id: shop.id, name: shop.name }}
+            items={shop.items.map(({ id, name }) => ({ id, name }))}
+            reviews={reviews}
+            visits={visits}
+          />
         </TabsContent>
 
         <TabsContent value="data">

@@ -261,7 +261,6 @@ function Quote() {
   return (
     <section ref={ref} className="landing-quote">
       <motion.div {...rise}>
-        <Soon />
         <h2>{t("O orçamento, linha por linha.")}</h2>
         <p>{t("A oficina descreve o serviço, as peças e a mão de obra. Você recebe tudo no app, compara e decide com calma.")}</p>
       </motion.div>
@@ -331,7 +330,7 @@ function Services({ rtl }: { rtl: boolean }) {
       <motion.div className="landing-services-copy" {...rise}>
         <h2>{t("Do lava-jato à injeção eletrônica.")}</h2>
         <div>
-          <p>{t("Oficinas e lojas com CNPJ conferido, no mapa, com serviços, fotos e preços. Em breve, uma comunidade para contar como foi.")}</p>
+          <p>{t("Oficinas e lojas com CNPJ conferido, no mapa, com serviços, fotos e preços. Na comunidade, outros donos contam como foi.")}</p>
           <div className="landing-actions">
             <Link href="/lojas" className="landing-primary">
               {t("Encontrar uma loja")}
@@ -358,9 +357,4 @@ function Services({ rtl }: { rtl: boolean }) {
       </div>
     </section>
   )
-}
-
-function Soon() {
-  const { t } = useI18n()
-  return <span className="landing-soon">{t("Em breve")}</span>
 }

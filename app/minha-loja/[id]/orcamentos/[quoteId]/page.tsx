@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth"
 import { isDatabaseConfigured } from "@/lib/db"
 import { getI18n } from "@/lib/i18n/server"
 import { getShopQuote, listQuoteTemplates } from "@/lib/quotes/queries"
+import { getQuoteVisit } from "@/lib/reviews/queries"
 import { getOwnedShop } from "@/lib/shops/queries"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,10 +23,12 @@ export default async function ShopQuotePage({ params }: { params: Promise<{ id: 
   if (!shop) notFound()
   const [quote, templates] = await Promise.all([getShopQuote(shop.id, quoteId), listQuoteTemplates(shop.id)])
   if (!quote) notFound()
+  const visit = await getQuoteVisit(quote.id)
   return (
     <ShopQuoteView
       shop={{ id: shop.id, name: shop.name, specialties: shop.specialties.map((s) => s.specialty) }}
       quote={quote}
+      visit={visit}
       templates={templates}
     />
   )
